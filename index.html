@@ -358,12 +358,13 @@ const hm=x=>pad(Math.floor(x/60)%24)+':'+pad(x%60);
 const etenTot=()=>etenstijdTot&&mins(etenstijdTot)>mins(etenstijd)?etenstijdTot:hm(mins(etenstijd)+60);
 function uitleg(){
  const b=etenstijd,e=etenTot(),l=hm(mins(e)+30);
- return `Heeft iemand een afspraak die (deels) tussen ${b} en ${e} valt, dan: klaar uiterlijk ${l} → later; duurt hij langer → niet mee. Afspraken helemaal vóór ${b} of na ${e} tellen niet. Zonder zo'n afspraak geldt wat je hieronder per persoon kiest (meestal thuis).`;
+ return `Heeft iemand een afspraak die (deels) tussen ${b} en ${e} valt, dan: klaar uiterlijk ${l} → later; duurt hij langer → niet mee. Afspraken helemaal vóór ${b} of na ${e} tellen niet. Wie bedoeld is: een naam hieronder, beginletters in hoofdletters (bijv. MES of S+T), of het woord iedereen. Zonder zo'n afspraak geldt wat je hieronder per persoon kiest (meestal thuis).`;
 }
 let agendaUrl='',etenstijd='18:00',etenstijdTot='',cal={},calWk='',calIds=new Set(),calKey='',calAt=0,calBusy=false;
 function agendaQuery(){
  const wie=members.map(m=>{const n=[m.name,...String(m.agenda||'').split(',')].map(x=>x.trim().replace(/[,:|]/g,' ')).filter(x=>x.length>=2);return n.length?m.id+':'+n.join('|'):''}).filter(Boolean).join(',');
- return wie?'&van='+wk+'&dagen=7&eten='+etenstijd+'&tot='+etenTot()+'&wie='+encodeURIComponent(wie):'';
+ const ini=members.map(m=>{const l=(m.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().charAt(0);return /[a-z]/i.test(l)?m.id+':'+l.toUpperCase():''}).filter(Boolean).join(',');
+ return wie||ini?'&van='+wk+'&dagen=7&eten='+etenstijd+'&tot='+etenTot()+'&ini='+encodeURIComponent(ini)+'&wie='+encodeURIComponent(wie):'';
 }
 async function loadCal(force){
  if(!agendaUrl||!members.length){if(calWk){cal={};calWk='';calIds=new Set();render()}return}
@@ -462,7 +463,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29m';
+const APP_VERSION='2026-11-29n';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);

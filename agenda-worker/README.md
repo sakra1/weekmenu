@@ -9,6 +9,11 @@ agendalink staat alleen als geheime instelling in Cloudflare, niet in deze (open
 
 - Er moet een naam van het gezinslid in de titel staan (of een andere naam die je in de app
   opgeeft, zoals "papa" of "mama"). Hoofdletters en accenten maken niet uit.
+- Of: een blokje beginletters in hoofdletters, aan elkaar of met een plusje ("MES etentje",
+  "S+T bioscoop"). Dat telt alleen als élke letter de beginletter van een gezinslid is, zodat
+  afkortingen als "ALV" niet meetellen. Losse letters tellen niet.
+- Of: het woord **iedereen**, **allemaal** of **gezin** in de titel; dan geldt de afspraak voor
+  iedereen die in de app een agendanaam heeft.
 - **Afspraak met tijd**: telt als hij (deels) in de etenstijd valt. Die stel je in de app in
   (Gezin bewerken → Etenstijd van … tot …, standaard 18:00 tot 19:00).
   - Is hij uiterlijk een half uur na het eind van het eten klaar (bij 18:00–19:00: om 19:30),
