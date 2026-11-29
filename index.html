@@ -37,7 +37,8 @@ h1 small{display:block;font-size:15px;font-weight:600;color:rgba(255,255,255,.88
 .dayc{flex-direction:column;align-items:stretch;justify-content:center;padding:6px 4px 6px 10px;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;cursor:pointer}
 .dayc b{font-size:13px;font-weight:600;color:var(--mute)}
 .dayc span{font:700 20px/1.05 Caveat,cursive;overflow-wrap:break-word;hyphens:auto}
-.dayc span.calm{opacity:.7;text-decoration:underline dashed 1.5px;text-underline-offset:4px;text-decoration-color:var(--mute)}
+.dayc span.calm{opacity:.75}
+.dayc span.calm i{font-style:normal;font-size:11px;vertical-align:3px;margin-right:3px;opacity:.85}
 .dayc span.no{font:400 14px/1.3 Figtree,sans-serif;color:var(--mute);opacity:.7}
 .grid .today{background:light-dark(#fff3c2,#3a2f12)}
 .dayc.today b{color:var(--ink)}
@@ -317,7 +318,7 @@ function render(){
   const date=addDays(week,d),isT=ymd(date)===today;if(isT)todayIdx=d;
   const t=isT?' today':'',calT=calTOf(d),dish=calT?'':dishOf(d);
   let n=0,open=0;for(const m of members){const s=eff(d,m.id);if(s==='thuis'||s==='laat')n++;else if(!s)open++}openAll+=open;
-  h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b>${DAYS[d].slice(0,2)} ${date.getDate()}</b>${calT?`<span class="calm" title="Uit de gezinsagenda">📅 ${esc(calT)}</span>`:dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
+  h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b>${DAYS[d].slice(0,2)} ${date.getDate()}</b>${calT?`<span class="calm" title="Uit de gezinsagenda"><i aria-hidden="true">📅</i>${esc(calT)}</span>`:dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
   h+=`<div class="cnt${t}"><b>${members.length?n:'–'}</b>${open&&members.length?`<i>+${open} ?</i>`:''}</div>`;
   h+=members.map(m=>{const s=eff(d,m.id),c=!st(d,m.id)&&s?' cal':'';return `<button class="st${t}${m.id===me?' mine':''}${c}" data-d="${d}" data-m="${esc(m.id)}" data-v="${s}" aria-label="${esc(m.name)} ${DAYS[d].toLowerCase()}: ${s||'onbekend'}${c?' (automatisch)':''}"${c?' title="Automatisch (agenda of standaard)"':''}><span>${SYM[s]}</span></button>`}).join('');
  }
@@ -466,7 +467,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29p';
+const APP_VERSION='2026-11-29q';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
