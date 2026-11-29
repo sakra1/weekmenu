@@ -64,7 +64,7 @@ async function haalAgenda(url, ctx) {
     const live = await fetch(url, { headers: { 'User-Agent': 'weekmenu-agenda' } });
     if (!live.ok) throw new Error('status ' + live.status);
     const body = await live.text();
-    r = new Response(body, { headers: { 'Cache-Control': 'max-age=600' } });
+    r = new Response(body, { headers: { 'Cache-Control': 'max-age=120' } });
     ctx.waitUntil(cache.put(key, r.clone()));
   }
   return r.text();

@@ -58,6 +58,6 @@ geeft bijvoorbeeld `{"2026-11-30":{"a":"laat"}}`.
   Cloudflare en plak het nieuwe adres in de app.
 - Wordt de iCloud-link zelf ooit gelekt: zet in de Agenda-app het delen van de agenda uit en weer
   aan. Je krijgt dan een nieuwe link, die je in `ICS_URL` zet.
-- De Worker bewaart de agenda maximaal 10 minuten in de Cloudflare-cache; wijzigingen in de agenda
-  zijn dus binnen ongeveer 10 minuten zichtbaar. Het gratis abonnement (100.000 aanvragen per dag)
+- De Worker bewaart de agenda maximaal 2 minuten in de Cloudflare-cache; wijzigingen in de agenda
+  zijn dus binnen een paar minuten zichtbaar. Het gratis abonnement (100.000 aanvragen per dag)
   is ruim voldoende.
