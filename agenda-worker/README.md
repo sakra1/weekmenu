@@ -9,12 +9,14 @@ agendalink staat alleen als geheime instelling in Cloudflare, niet in deze (open
 
 - Er moet een naam van het gezinslid in de titel staan (of een andere naam die je in de app
   opgeeft, zoals "papa" of "mama"). Hoofdletters en accenten maken niet uit.
-- **Afspraak met tijd**: telt als hij na het begin van het eten eindigt en uiterlijk
-  45 minuten na etenstijd begint.
-  - Eindigt hij uiterlijk 1,5 uur na etenstijd (bij 18:00: om 19:30), dan wordt het **later**.
+- **Afspraak met tijd**: telt als hij (deels) in de etenstijd valt. Die stel je in de app in
+  (Gezin bewerken → Etenstijd van … tot …, standaard 18:00 tot 19:00).
+  - Is hij uiterlijk een half uur na het eind van het eten klaar (bij 18:00–19:00: om 19:30),
+    dan wordt het **later**.
     Voorbeeld: "Sam training" 16:15–18:30.
   - Duurt hij langer, dan wordt het **niet mee**. Voorbeeld: "papa uit eten" 18:00–22:00.
-  - Afspraken die vóór het eten eindigen of pas daarna beginnen (bijvoorbeeld sport om 20:30) tellen niet.
+  - Afspraken die helemaal vóór of na de etenstijd vallen (bijvoorbeeld sport om 20:30) tellen niet.
+- Zonder afspraak geldt wat je per gezinslid kiest: thuis (standaard), niet mee of open.
 - **Hele-dag-afspraak**: telt alleen als **niet mee** als er ook een woord als vakantie,
   weekend, logeren, bij, weg, kamp, familiedag of excursie in staat (ook aan het eind van een
   woord, dus "familieweekend" en "kerstvakantie" tellen ook). Zo tellen "mama vakantie" en

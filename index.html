@@ -57,6 +57,7 @@ h1 small{display:block;font-size:15px;font-weight:600;color:rgba(255,255,255,.88
 .in.sm{min-height:40px;font-size:15px}
 .fl{display:block;font-size:13px;color:var(--mute);margin:0 0 2px}
 .fr select.in{flex:0 0 96px;width:96px;padding:0 4px}
+.tijden{display:flex;align-items:center;gap:8px}.tijden .in{max-width:130px}.tijden span{color:var(--mute);font-size:14px}
 .an{flex:0 0 76px;align-self:center;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .legend{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:space-between;margin:10px 2px 0;font-size:13px;color:var(--mute);align-items:center}
 .legend .st{display:inline-flex;min-height:0;border:0;cursor:default}
@@ -167,8 +168,8 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  <form class="fr" id="addf"><input class="in" id="addn" maxlength="30" placeholder="Naam toevoegen" aria-label="Naam toevoegen"><button class="btn" type="submit">Toevoegen</button></form>
  <h3 class="sub">Gezinsagenda</h3>
  <p>Afspraken met iemands naam rond etenstijd vullen die kolom vanzelf in (lichter getekend). Wat je zelf aantikt gaat altijd voor. De afspraken zelf komen niet in de app: alleen "later" of "niet mee".</p>
- <label class="fl" for="agTijd">Etenstijd</label>
- <input class="in sm" id="agTijd" type="time" step="900" value="18:00" style="max-width:140px" aria-label="Etenstijd">
+ <span class="fl">Etenstijd</span>
+ <div class="tijden"><input class="in sm" id="agTijd" type="time" step="900" value="18:00" aria-label="Etenstijd van"><span>tot</span><input class="in sm" id="agTot" type="time" step="900" value="19:00" aria-label="Etenstijd tot"></div>
  <p class="fl" id="agUitleg" style="margin:4px 0 12px"></p>
  <label class="fl" for="agUrl">Adres van de agendakoppeling</label>
  <input class="in sm" id="agUrl" autocomplete="off" spellcheck="false" placeholder="https://…workers.dev/?k=…" aria-label="Adres van de agendakoppeling">
@@ -257,7 +258,7 @@ async function firebaseApi(cfg,code){
  return{
   watchMembers(cb){F.onSnapshot(fam,{includeMetadataChanges:true},s=>{ok(s);const dt=s.data()||{},m=dt.members||{};cb(Object.entries(m).filter(([,v])=>v).map(([id,v])=>({id,...v})),dt)},fail)},
   setAgenda(url){merge(fam,{agendaUrl:url||F.deleteField()})},
-  setEtenstijd(t){merge(fam,{etenstijd:t||F.deleteField()})},
+  setEtenstijd(t,e){merge(fam,{etenstijd:t||F.deleteField(),etenstijdTot:e||F.deleteField()})},
   watchWeek(k,cb){return F.onSnapshot(wref(k),{includeMetadataChanges:true},s=>{ok(s);const d=s.data()||{};cb(d.menu||{},d.att||{})},fail)},
   setMenu(k,d,dish){merge(wref(k),{menu:{[d]:dish===null?F.deleteField():dish}})},
   setAtt(k,d,m,s){merge(wref(k),{att:{[d+'_'+m]:s||F.deleteField()}})},
@@ -273,7 +274,7 @@ function localApi(){
  let fm=null,fw=null,cur='',fmsg=null;
  const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
  const W=k=>S.weeks[k]=S.weeks[k]||{menu:{},att:{}};
- const emitM=()=>fm&&fm(Object.entries(S.members).map(([id,v])=>({id,...v})),{agendaUrl:S.agendaUrl,etenstijd:S.etenstijd});
+ const emitM=()=>fm&&fm(Object.entries(S.members).map(([id,v])=>({id,...v})),{agendaUrl:S.agendaUrl,etenstijd:S.etenstijd,etenstijdTot:S.etenstijdTot});
  const emitW=()=>{if(fw){const w=S.weeks[cur]||{};fw(w.menu||{},w.att||{})}};
  return{
   watchMembers(cb){fm=cb;emitM()},
@@ -282,7 +283,7 @@ function localApi(){
   setAtt(k,d,m,s){if(s)W(k).att[d+'_'+m]=s;else delete W(k).att[d+'_'+m];save();emitW()},
   saveMember(id,v){S.members[id]={...(S.members[id]||{}),...v};save();emitM()},
   setAgenda(url){if(url)S.agendaUrl=url;else delete S.agendaUrl;save();emitM()},
-  setEtenstijd(t){if(t)S.etenstijd=t;else delete S.etenstijd;save();emitM()},
+  setEtenstijd(t,e){if(t)S.etenstijd=t;else delete S.etenstijd;if(e)S.etenstijdTot=e;else delete S.etenstijdTot;save();emitM()},
   delMember(id){delete S.members[id];save();emitM()},
   watchMsgs(cb){S.msgs=(S.msgs||[]).filter(x=>x.t>Date.now()-WEEK_MS);fmsg=cb;cb(S.msgs.slice(-30).reverse())},
   send(m,tekst){S.msgs=S.msgs||[];S.msgs.push({m,tekst,t:Date.now()});save();fmsg&&fmsg(S.msgs.slice(-30).reverse());return Promise.resolve(true)}
@@ -330,7 +331,8 @@ function render(){
 function renderFam(){
  const u=$('#agUrl');if(document.activeElement!==u)u.value=agendaUrl;
  const et=$('#agTijd');if(document.activeElement!==et)et.value=etenstijd;
- $('#agUitleg').textContent=uitleg(etenstijd);
+ const eo=$('#agTot');if(document.activeElement!==eo)eo.value=etenTot();
+ $('#agUitleg').textContent=uitleg();
  const al=$('#alist');if(!al.contains(document.activeElement))al.innerHTML=members.length?`<p class="fl">Namen in de agenda (bijv. papa, mama), gescheiden door komma's, en wat geldt zonder afspraak</p>`+members.map(m=>{const sd=stdOf(m.id);return `<div class="fr"><span class="an">${esc(m.name)}</span><input class="in sm" data-aid="${esc(m.id)}" value="${esc(m.agenda||'')}" maxlength="60" placeholder="andere namen" aria-label="Andere namen van ${esc(m.name)} in de agenda"><select class="in sm" data-sid="${esc(m.id)}" aria-label="${esc(m.name)} zonder afspraak"><option value=""${sd===''?' selected':''}>thuis</option><option value="niet"${sd==='niet'?' selected':''}>niet mee</option><option value="open"${sd==='open'?' selected':''}>open</option></select></div>`}).join(''):'';
  $('#flist').innerHTML=members.map(m=>`<div class="fr"><input class="in" data-fid="${esc(m.id)}" value="${esc(m.name)}" maxlength="30" aria-label="Naam"><button class="btn${armed===m.id?' warn':''}" data-del="${esc(m.id)}">${armed===m.id?'Zeker?':'Weg'}</button></div>`).join('');
 }
@@ -345,14 +347,18 @@ function openWeek(){
 /* ---------- invoer ---------- */
 /* ---------- gezinsagenda ---------- */
 // uitleg bij de etenstijd; moet kloppen met de regel in agenda-worker/worker.js
-function uitleg(t){
- const [h,m]=t.split(':').map(Number),b=h*60+m,f=x=>pad(Math.floor(x/60)%24)+':'+pad(x%60);
- return `Een afspraak met iemands naam die na ${f(b)} afloopt en vóór ${f(b+45)} begint, telt mee. Is hij uiterlijk ${f(b+90)} klaar, dan is diegene "later"; duurt hij langer, dan "niet mee". Afspraken die vóór ${f(b)} klaar zijn of pas na ${f(b+45)} beginnen, tellen niet. Zonder zo'n afspraak geldt wat je hieronder per persoon kiest (meestal thuis).`;
+const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
+const hm=x=>pad(Math.floor(x/60)%24)+':'+pad(x%60);
+// eind van het eten: ingesteld, of een uur na het begin
+const etenTot=()=>etenstijdTot&&mins(etenstijdTot)>mins(etenstijd)?etenstijdTot:hm(mins(etenstijd)+60);
+function uitleg(){
+ const b=etenstijd,e=etenTot(),l=hm(mins(e)+30);
+ return `Heeft iemand een afspraak die (deels) tussen ${b} en ${e} valt, dan: klaar uiterlijk ${l} → later; duurt hij langer → niet mee. Afspraken helemaal vóór ${b} of na ${e} tellen niet. Zonder zo'n afspraak geldt wat je hieronder per persoon kiest (meestal thuis).`;
 }
-let agendaUrl='',etenstijd='18:00',cal={},calWk='',calIds=new Set(),calKey='',calAt=0,calBusy=false;
+let agendaUrl='',etenstijd='18:00',etenstijdTot='',cal={},calWk='',calIds=new Set(),calKey='',calAt=0,calBusy=false;
 function agendaQuery(){
  const wie=members.map(m=>{const n=[m.name,...String(m.agenda||'').split(',')].map(x=>x.trim().replace(/[,:|]/g,' ')).filter(x=>x.length>=2);return n.length?m.id+':'+n.join('|'):''}).filter(Boolean).join(',');
- return wie?'&van='+wk+'&dagen=7&eten='+etenstijd+'&wie='+encodeURIComponent(wie):'';
+ return wie?'&van='+wk+'&dagen=7&eten='+etenstijd+'&tot='+etenTot()+'&wie='+encodeURIComponent(wie):'';
 }
 async function loadCal(force){
  if(!agendaUrl||!members.length){if(calWk){cal={};calWk='';calIds=new Set();render()}return}
@@ -371,7 +377,10 @@ async function loadCal(force){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCal()});
 $('#agUrl').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&!/^https:\/\//.test(v)){$('#agNote').textContent='Het adres moet met https:// beginnen.';return}$('#agNote').textContent='';if(v!==agendaUrl){agendaUrl=v;cal={};calWk='';calIds=new Set();calKey='';api.setAgenda(v);render();loadCal(true)}});
-$('#agTijd').addEventListener('change',e=>{const v=e.target.value;if(!/^\d{2}:\d{2}$/.test(v)){e.target.value=etenstijd;return}if(v!==etenstijd){etenstijd=v;$('#agUitleg').textContent=uitleg(v);api.setEtenstijd(v==='18:00'?'':v);loadCal(true)}});
+function zetTijden(ev){const v=$('#agTijd').value;let w=$('#agTot').value;if(ev&&ev.target.id==='agTijd'&&w&&/^\d{2}:\d{2}$/.test(v)&&mins(w)<=mins(v))w='';if(!/^\d{2}:\d{2}$/.test(v)||(w&&!/^\d{2}:\d{2}$/.test(w))){renderFam();return}
+ if(w&&mins(w)<=mins(v)){$('#agNote').textContent='De eindtijd moet na de begintijd liggen.';return}$('#agNote').textContent='';
+ const nt=w&&mins(w)!==mins(v)+60?w:'';if(v===etenstijd&&nt===etenstijdTot)return;etenstijd=v;etenstijdTot=nt;$('#agUitleg').textContent=uitleg();api.setEtenstijd(v==='18:00'?'':v,nt);loadCal(true)}
+$('#agTijd').addEventListener('change',zetTijden);$('#agTot').addEventListener('change',zetTijden);
 $('#alist').addEventListener('change',e=>{const t=e.target;if(t.dataset.sid){const m=members.find(x=>x.id===t.dataset.sid);if(!m)return;m.standaard=t.value;api.saveMember(m.id,{name:m.name,order:m.order||0,standaard:t.value});render();return}const m=members.find(x=>x.id===t.dataset.aid);if(!m)return;const v=t.value.trim();if(v!==(m.agenda||'')){api.saveMember(m.id,{name:m.name,order:m.order||0,agenda:v});m.agenda=v;loadCal(true)}});
 
 $('#prev').onclick=()=>{week=addDays(week,-7);openWeek()};
@@ -451,7 +460,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29g';
+const APP_VERSION='2026-11-29h';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
@@ -468,7 +477,7 @@ else{
  try{api=FIREBASE_CONFIG?await firebaseApi(FIREBASE_CONFIG,code):localApi()}
  catch(e){console.error(e);api=localApi();note('Kan de gedeelde lijst niet laden. Wat je nu invult blijft alleen op dit apparaat.')}
  if(!FIREBASE_CONFIG)note('Proefmodus: nog niet gekoppeld aan de gedeelde opslag. Gegevens blijven op dit apparaat.');
- api.watchMembers((list,doc)=>{members=list.filter(m=>typeof m.name==='string').sort((a,b)=>(a.order||0)-(b.order||0));agendaUrl=doc&&typeof doc.agendaUrl==='string'?doc.agendaUrl:'';etenstijd=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijd||'')?doc.etenstijd:'18:00';render();loadCal()});
+ api.watchMembers((list,doc)=>{members=list.filter(m=>typeof m.name==='string').sort((a,b)=>(a.order||0)-(b.order||0));agendaUrl=doc&&typeof doc.agendaUrl==='string'?doc.agendaUrl:'';etenstijd=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijd||'')?doc.etenstijd:'18:00';etenstijdTot=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijdTot||'')?doc.etenstijdTot:'';render();loadCal()});
  openWeek();
  api.watchMsgs(list=>{msgs=list;renderMsgs();scheduleSeen()});
 }
