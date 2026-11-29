@@ -33,7 +33,7 @@ agendalink staat alleen als geheime instelling in Cloudflare, niet in deze (open
      `webcal://` aan het begin.
    - Type **Secret**, naam `SLEUTEL`, waarde: een zelfbedachte lange code van letters en cijfers
      (minstens 20 tekens, geen spaties).
-   - Optioneel type **Text**, naam `ETENSTIJD`, bijvoorbeeld `18:30` (standaard 18:00).
+   - De etenstijd stel je in de app in (Gezin bewerken → Etenstijd, standaard 18:00).
    - Optioneel type **Text**, naam `HELE_DAG_WOORDEN`, met je eigen woordenlijst gescheiden
      door komma's. Laat je hem leeg, dan tellen hele-dag-afspraken nooit.
    Klik **Deploy** om de instellingen op te slaan.

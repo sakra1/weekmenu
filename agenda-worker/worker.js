@@ -9,6 +9,7 @@
  *   ICS_URL           (geheim)  de agendalink, met https:// in plaats van webcal://
  *   SLEUTEL           (geheim)  een zelfgekozen lange code; de app stuurt die mee als ?k=
  *   ETENSTIJD         (optie)   tijdstip van het avondeten, standaard 18:00
+ *                               (de app stuurt zijn eigen etenstijd mee als &eten=18:00; die gaat voor)
  *   HELE_DAG_WOORDEN  (optie)   woorden waardoor een hele-dag-afspraak telt als "niet mee",
  *                               gescheiden door komma's. Leeg = hele-dag-afspraken tellen nooit.
  *
@@ -45,8 +46,8 @@ export default {
     try { ics = await haalAgenda(env.ICS_URL.replace(/^webcal:/i, 'https:'), ctx); }
     catch (e) { return out({ fout: 'Agenda kon niet worden opgehaald.' }, 502); }
 
-    const tijd = (env.ETENSTIJD || '18:00').match(/^(\d{1,2})[:.](\d{2})$/);
-    const eten = tijd ? (+tijd[1]) * 60 + (+tijd[2]) : 18 * 60;
+    const tijd = (u.searchParams.get('eten') || env.ETENSTIJD || '18:00').match(/^(\d{1,2})[:.](\d{2})$/);
+    const eten = tijd && +tijd[1] < 24 && +tijd[2] < 60 ? (+tijd[1]) * 60 + (+tijd[2]) : 18 * 60;
     const woorden = (env.HELE_DAG_WOORDEN ?? STD_WOORDEN).split(',').map(norm).filter(Boolean);
     return out(aanwezigheid(ics, van, dagen, wie, eten, woorden));
   }
