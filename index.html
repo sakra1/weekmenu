@@ -81,8 +81,6 @@ h1 small{display:block;font-size:15px;font-weight:600;color:rgba(255,255,255,.88
 .send{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;margin-top:10px}
 .send select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;padding:0 6px;max-width:110px}
 .send .in{min-height:44px}
-.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.quick button{min-height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px;font-weight:600}
 @media(max-width:420px){.send{grid-template-columns:minmax(0,1fr) auto}.send select{grid-column:1/-1;max-width:none}}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
 .btn.pri{background:var(--tom);color:#fff;border-color:var(--tom)}
@@ -136,7 +134,6 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
    <input class="in" id="msgIn" maxlength="300" autocomplete="off" placeholder="Bericht, bijv. ik ben om 19:00 thuis" aria-label="Bericht">
    <button class="btn pri" type="submit">Stuur</button>
   </form>
-  <div class="quick"><button type="button" data-q="laat">Ik ben vandaag later</button><button type="button" data-q="niet">Ik eet vandaag niet mee</button></div>
  </section>
  <div class="acts">
   <button class="btn" id="famBtn">Gezin bewerken</button>
@@ -443,9 +440,6 @@ async function sendMsg(tekst){
  cnote('');return api.send(me,tekst);
 }
 $('#sendf').addEventListener('submit',async e=>{e.preventDefault();const v=$('#msgIn').value.trim();if(!v)return;if(await sendMsg(v))$('#msgIn').value=''});
-document.querySelector('.quick').addEventListener('click',async e=>{const b=e.target.closest('[data-q]');if(!b)return;
- const s=b.dataset.q;if(!(await sendMsg(s==='laat'?'Ik ben vandaag later thuis.':'Ik eet vandaag niet mee.')))return;
- const now=new Date(),k=ymd(fridayOf(now)),d=(now.getDay()+2)%7;api.setAtt(k,d,me,s);if(k===wk){att[d+'_'+me]=s;render()}});
 
 $('#famBtn').onclick=()=>{armed=null;renderFam();$('#dlgFam').showModal()};
 $('#famClose').onclick=()=>$('#dlgFam').close();
@@ -460,7 +454,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29j';
+const APP_VERSION='2026-11-29k';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
