@@ -165,7 +165,8 @@ dialog p{margin:0 0 12px;color:var(--mute);font-size:15px}
  <h3 class="sub">Gezinsagenda</h3>
  <p>Afspraken met iemands naam rond etenstijd vullen die kolom vanzelf in (lichter getekend). Wat je zelf aantikt gaat altijd voor. De afspraken zelf komen niet in de app: alleen "later" of "niet mee".</p>
  <label class="fl" for="agTijd">Etenstijd</label>
- <input class="in sm" id="agTijd" type="time" step="900" value="18:00" style="max-width:140px;margin-bottom:10px" aria-label="Etenstijd">
+ <input class="in sm" id="agTijd" type="time" step="900" value="18:00" style="max-width:140px" aria-label="Etenstijd">
+ <p class="fl" id="agUitleg" style="margin:4px 0 12px"></p>
  <label class="fl" for="agUrl">Adres van de agendakoppeling</label>
  <input class="in sm" id="agUrl" autocomplete="off" spellcheck="false" placeholder="https://…workers.dev/?k=…" aria-label="Adres van de agendakoppeling">
  <p class="cnote" id="agNote"></p>
@@ -322,6 +323,7 @@ function render(){
 function renderFam(){
  const u=$('#agUrl');if(document.activeElement!==u)u.value=agendaUrl;
  const et=$('#agTijd');if(document.activeElement!==et)et.value=etenstijd;
+ $('#agUitleg').textContent=uitleg(etenstijd);
  const al=$('#alist');if(!al.contains(document.activeElement))al.innerHTML=members.length?`<p class="fl">Ook zo genoemd in de agenda (bijv. papa, mama), gescheiden door komma's</p>`+members.map(m=>`<div class="fr"><span class="an">${esc(m.name)}</span><input class="in sm" data-aid="${esc(m.id)}" value="${esc(m.agenda||'')}" maxlength="60" placeholder="andere namen" aria-label="Andere namen van ${esc(m.name)} in de agenda"></div>`).join(''):'';
  $('#flist').innerHTML=members.map(m=>`<div class="fr"><input class="in" data-fid="${esc(m.id)}" value="${esc(m.name)}" maxlength="30" aria-label="Naam"><button class="btn${armed===m.id?' warn':''}" data-del="${esc(m.id)}">${armed===m.id?'Zeker?':'Weg'}</button></div>`).join('');
 }
@@ -335,6 +337,11 @@ function openWeek(){
 
 /* ---------- invoer ---------- */
 /* ---------- gezinsagenda ---------- */
+// uitleg bij de etenstijd; moet kloppen met de regel in agenda-worker/worker.js
+function uitleg(t){
+ const [h,m]=t.split(':').map(Number),b=h*60+m,f=x=>pad(Math.floor(x/60)%24)+':'+pad(x%60);
+ return `Een afspraak met iemands naam die na ${f(b)} afloopt en vóór ${f(b+45)} begint, telt mee. Is hij uiterlijk ${f(b+90)} klaar, dan is diegene "later"; duurt hij langer, dan "niet mee". Afspraken die vóór ${f(b)} klaar zijn of pas na ${f(b+45)} beginnen, tellen niet.`;
+}
 let agendaUrl='',etenstijd='18:00',cal={},calKey='',calAt=0,calBusy=false;
 function agendaQuery(){
  const wie=members.map(m=>{const n=[m.name,...String(m.agenda||'').split(',')].map(x=>x.trim().replace(/[,:|]/g,' ')).filter(x=>x.length>=2);return n.length?m.id+':'+n.join('|'):''}).filter(Boolean).join(',');
@@ -357,7 +364,7 @@ async function loadCal(force){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCal()});
 $('#agUrl').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&!/^https:\/\//.test(v)){$('#agNote').textContent='Het adres moet met https:// beginnen.';return}$('#agNote').textContent='';if(v!==agendaUrl){agendaUrl=v;cal={};calKey='';api.setAgenda(v);render();loadCal(true)}});
-$('#agTijd').addEventListener('change',e=>{const v=e.target.value;if(!/^\d{2}:\d{2}$/.test(v)){e.target.value=etenstijd;return}if(v!==etenstijd){etenstijd=v;api.setEtenstijd(v==='18:00'?'':v);loadCal(true)}});
+$('#agTijd').addEventListener('change',e=>{const v=e.target.value;if(!/^\d{2}:\d{2}$/.test(v)){e.target.value=etenstijd;return}if(v!==etenstijd){etenstijd=v;$('#agUitleg').textContent=uitleg(v);api.setEtenstijd(v==='18:00'?'':v);loadCal(true)}});
 $('#alist').addEventListener('change',e=>{const t=e.target,m=members.find(x=>x.id===t.dataset.aid);if(!m)return;const v=t.value.trim();if(v!==(m.agenda||'')){api.saveMember(m.id,{name:m.name,order:m.order||0,agenda:v});m.agenda=v;loadCal(true)}});
 
 $('#prev').onclick=()=>{week=addDays(week,-7);openWeek()};
@@ -437,7 +444,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29b';
+const APP_VERSION='2026-11-29c';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
