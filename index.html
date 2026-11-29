@@ -53,7 +53,6 @@ h1 small{display:block;font-size:15px;font-weight:600;color:rgba(255,255,255,.88
 .st[data-v=laat] span{background:var(--yel);border:0;color:var(--butink)}
 .st[data-v=niet] span{background:var(--red);border:0;color:#fff}
 .st.cal span{opacity:.62;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75);border:1.5px dashed var(--ink)}
-.legend .agl{white-space:normal}
 .sub{font-size:16px;margin:18px 0 4px}
 .in.sm{min-height:40px;font-size:15px}
 .fl{display:block;font-size:13px;color:var(--mute);margin:0 0 2px}
@@ -120,8 +119,8 @@ dialog p{margin:0 0 12px;color:var(--mute);font-size:15px}
   <div><span class="st" data-v="thuis"><span>✓</span></span>thuis</div>
   <div><span class="st" data-v="laat"><span>L</span></span>later</div>
   <div><span class="st" data-v="niet"><span>✕</span></span>niet mee</div>
-  <div><span class="st"><span>?</span></span>nog open</div>
-  <div class="agl" id="agLeg" hidden><span class="st cal" data-v="thuis"><span>✓</span></span>automatisch</div>
+  <div id="openLeg"><span class="st"><span>?</span></span>nog open</div>
+  <div id="agLeg" hidden><span class="st cal" data-v="thuis"><span>✓</span></span>automatisch</div>
  </div>
  <p class="who" id="who"></p>
  <section class="chat" id="chat" aria-label="Berichten">
@@ -301,11 +300,11 @@ function render(){
  $('#now').hidden=thisWeek;
  const g=$('#grid');g.style.gridTemplateColumns=`minmax(0,1fr) 34px${members.length?` repeat(${members.length},var(--cw))`:''}`;
  let h=`<div class="hd l">Menu</div><div class="hd">Eters</div>`+members.map(m=>`<div class="hd${m.id===me?' mine':''}" title="${esc(m.name)}">${esc(m.name)}</div>`).join('');
- let todayIdx=-1;
+ let todayIdx=-1,openAll=0;
  for(let d=0;d<7;d++){
   const date=addDays(week,d),isT=ymd(date)===today;if(isT)todayIdx=d;
   const t=isT?' today':'',dish=dishOf(d);
-  let n=0,open=0;for(const m of members){const s=eff(d,m.id);if(s==='thuis'||s==='laat')n++;else if(!s)open++}
+  let n=0,open=0;for(const m of members){const s=eff(d,m.id);if(s==='thuis'||s==='laat')n++;else if(!s)open++}openAll+=open;
   h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b>${DAYS[d].slice(0,2)} ${date.getDate()}</b>${dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
   h+=`<div class="cnt${t}"><b>${members.length?n:'–'}</b>${open&&members.length?`<i>+${open} ?</i>`:''}</div>`;
   h+=members.map(m=>{const s=eff(d,m.id),c=!st(d,m.id)&&s?' cal':'';return `<button class="st${t}${m.id===me?' mine':''}${c}" data-d="${d}" data-m="${esc(m.id)}" data-v="${s}" aria-label="${esc(m.name)} ${DAYS[d].toLowerCase()}: ${s||'onbekend'}${c?' (automatisch)':''}"${c?' title="Automatisch (agenda of standaard)"':''}><span>${SYM[s]}</span></button>`}).join('');
@@ -320,6 +319,7 @@ function render(){
  if(grp.niet.length)parts.push(`<strong>Eet niet mee:</strong> ${grp.niet.join(', ')}`);
  if(grp[''].length)parts.push(`<strong>Nog niet ingevuld:</strong> ${grp[''].join(', ')}`);
  $('#agLeg').hidden=calWk!==wk&&!members.some(m=>stdOf(m.id)==='niet');
+ $('#openLeg').hidden=members.length>0&&!openAll; // vraagteken alleen in de legenda als het ook in het rooster staat
  $('#who').innerHTML=members.length?`${todayIdx>=0?'Vandaag':DAYS[0]}: `+parts.join(' · '):'Voeg eerst de gezinsleden toe via "Gezin bewerken".';
  renderFam();
  renderMe();
@@ -448,7 +448,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29e';
+const APP_VERSION='2026-11-29f';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
