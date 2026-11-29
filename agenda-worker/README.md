@@ -2,7 +2,9 @@
 
 De app kan de iCloud-gezinsagenda niet zelf lezen (de browser blokkeert dat). Deze kleine
 Worker doet dat wel en geeft de app alleen terug wie per dag **later** komt of **niet mee-eet**.
-Titels, tijden en notities van afspraken gaan nooit naar de app of naar Firestore. De
+Tijden en notities van afspraken gaan nooit naar de app of naar Firestore. Alleen bij een
+afspraak tijdens het eten met 3 of meer gezinsleden gaat de titel mee, zonder namen en
+beginletters, zodat de app hem als menu kan tonen (zie hieronder). De
 agendalink staat alleen als geheime instelling in Cloudflare, niet in deze (openbare) repository.
 
 ## Welke afspraken tellen
@@ -28,6 +30,9 @@ agendalink staat alleen als geheime instelling in Cloudflare, niet in deze (open
   woord, dus "familieweekend" en "kerstvakantie" tellen ook). Zo tellen "mama vakantie" en
   "Sam logeren bij opa" wel, maar "Sam toetsweek" of "oudergesprek Sam" niet.
 - Wat iemand in de app zelf aantikt, gaat altijd voor de agenda.
+- Staan er bij zo'n afspraak tijdens het eten 3 of meer gezinsleden ("verjaardag oma STEM"),
+  dan toont de app de titel zonder namen en beginletters als menu van die dag ("📅 Verjaardag oma").
+  Dat gebeurt alleen als er voor die dag nog niets zelf is ingevuld; de titel wordt niet opgeslagen.
 
 ## Instellen (eenmalig, ongeveer 10 minuten)
 

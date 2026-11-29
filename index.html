@@ -37,6 +37,7 @@ h1 small{display:block;font-size:15px;font-weight:600;color:rgba(255,255,255,.88
 .dayc{flex-direction:column;align-items:stretch;justify-content:center;padding:6px 4px 6px 10px;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;cursor:pointer}
 .dayc b{font-size:13px;font-weight:600;color:var(--mute)}
 .dayc span{font:700 20px/1.05 Caveat,cursive;overflow-wrap:break-word;hyphens:auto}
+.dayc span.calm{opacity:.7;text-decoration:underline dashed 1.5px;text-underline-offset:4px;text-decoration-color:var(--mute)}
 .dayc span.no{font:400 14px/1.3 Figtree,sans-serif;color:var(--mute);opacity:.7}
 .grid .today{background:light-dark(#fff3c2,#3a2f12)}
 .dayc.today b{color:var(--ink)}
@@ -229,6 +230,8 @@ const fmt=d=>d.getDate()+' '+MON[d.getMonth()];
 const WEEK_MS=7*24*3600*1000;
 /* vaste gerechten: staan er elke week, tenzij je ze voor die week aanpast (leegmaken = die week niets) */
 const DEFAULTS={4:'Diepvries',6:'Pastasalade'};
+// menu uit de agenda (afspraak met 3+ gezinsleden), alleen als er zelf niets is ingevuld
+const calTOf=d=>{if(Object.prototype.hasOwnProperty.call(menu,d)||calWk!==wk)return '';const v=calTit[ymd(addDays(week,d))];return typeof v==='string'?v.slice(0,60):''};
 const dishOf=d=>Object.prototype.hasOwnProperty.call(menu,d)?String(menu[d]??''):(DEFAULTS[d]||'');
 const note=t=>{$('#note').textContent=t||''};
 const cnote=t=>{$('#cnote').textContent=t||''};
@@ -312,9 +315,9 @@ function render(){
  let todayIdx=-1,openAll=0;
  for(let d=0;d<7;d++){
   const date=addDays(week,d),isT=ymd(date)===today;if(isT)todayIdx=d;
-  const t=isT?' today':'',dish=dishOf(d);
+  const t=isT?' today':'',calT=calTOf(d),dish=calT?'':dishOf(d);
   let n=0,open=0;for(const m of members){const s=eff(d,m.id);if(s==='thuis'||s==='laat')n++;else if(!s)open++}openAll+=open;
-  h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b>${DAYS[d].slice(0,2)} ${date.getDate()}</b>${dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
+  h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b>${DAYS[d].slice(0,2)} ${date.getDate()}</b>${calT?`<span class="calm" title="Uit de gezinsagenda">📅 ${esc(calT)}</span>`:dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
   h+=`<div class="cnt${t}"><b>${members.length?n:'–'}</b>${open&&members.length?`<i>+${open} ?</i>`:''}</div>`;
   h+=members.map(m=>{const s=eff(d,m.id),c=!st(d,m.id)&&s?' cal':'';return `<button class="st${t}${m.id===me?' mine':''}${c}" data-d="${d}" data-m="${esc(m.id)}" data-v="${s}" aria-label="${esc(m.name)} ${DAYS[d].toLowerCase()}: ${s||'onbekend'}${c?' (automatisch)':''}"${c?' title="Automatisch (agenda of standaard)"':''}><span>${SYM[s]}</span></button>`}).join('');
  }
@@ -360,14 +363,14 @@ function uitleg(){
  const b=etenstijd,e=etenTot(),l=hm(mins(e)+30);
  return `Heeft iemand een afspraak die (deels) tussen ${b} en ${e} valt, dan: klaar uiterlijk ${l} → later; duurt hij langer → niet mee. Afspraken helemaal vóór ${b} of na ${e} tellen niet. Wie bedoeld is: een naam hieronder, beginletters in hoofdletters (bijv. MES of S+T), of het woord iedereen. Zonder zo'n afspraak geldt wat je hieronder per persoon kiest (meestal thuis).`;
 }
-let agendaUrl='',etenstijd='18:00',etenstijdTot='',cal={},calWk='',calIds=new Set(),calKey='',calAt=0,calBusy=false;
+let agendaUrl='',etenstijd='18:00',etenstijdTot='',cal={},calTit={},calWk='',calIds=new Set(),calKey='',calAt=0,calBusy=false;
 function agendaQuery(){
  const wie=members.map(m=>{const n=[m.name,...String(m.agenda||'').split(',')].map(x=>x.trim().replace(/[,:|]/g,' ')).filter(x=>x.length>=2);return n.length?m.id+':'+n.join('|'):''}).filter(Boolean).join(',');
  const ini=members.map(m=>{const l=(m.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().charAt(0);return /[a-z]/i.test(l)?m.id+':'+l.toUpperCase():''}).filter(Boolean).join(',');
- return wie||ini?'&van='+wk+'&dagen=7&eten='+etenstijd+'&tot='+etenTot()+'&ini='+encodeURIComponent(ini)+'&wie='+encodeURIComponent(wie):'';
+ return wie||ini?'&van='+wk+'&dagen=7&eten='+etenstijd+'&tot='+etenTot()+'&menu=1&ini='+encodeURIComponent(ini)+'&wie='+encodeURIComponent(wie):'';
 }
 async function loadCal(force){
- if(!agendaUrl||!members.length){if(calWk){cal={};calWk='';calIds=new Set();render()}return}
+ if(!agendaUrl||!members.length){if(calWk){cal={};calTit={};calWk='';calIds=new Set();render()}return}
  const q=agendaQuery(),key=agendaUrl+q;
  if(!q||calBusy)return;
  if(!force&&key===calKey&&Date.now()-calAt<2*60000)return;
@@ -377,12 +380,12 @@ async function loadCal(force){
   const r=await fetch(agendaUrl+(agendaUrl.includes('?')?'':'?')+q,{cache:'no-store'});
   const j=await r.json();if(!r.ok)throw new Error(j&&j.fout||r.status);
   const out={};for(const [dag,o] of Object.entries(j||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(dag)&&o&&typeof o==='object')out[dag]=o;
-  if(agendaUrl+agendaQuery()===key){cal=out;calWk=wk;calIds=new Set(decodeURIComponent(q.split('&wie=')[1]).split(',').map(x=>x.split(':')[0]));calKey=key;calAt=Date.now();$('#agNote').textContent='';render()}
+  if(agendaUrl+agendaQuery()===key){cal=out;calTit=j&&j._titels&&typeof j._titels==='object'?j._titels:{};calWk=wk;calIds=new Set(decodeURIComponent(q.split('&wie=')[1]).split(',').map(x=>x.split(':')[0]));calKey=key;calAt=Date.now();$('#agNote').textContent='';render()}
  }catch(e){console.error(e);$('#agNote').textContent='De agenda kon niet worden gelezen'+(e&&e.message&&e.message!=='Failed to fetch'?': '+e.message:'.')}
  finally{calBusy=false}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCal()});
-$('#agUrl').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&!/^https:\/\//.test(v)){$('#agNote').textContent='Het adres moet met https:// beginnen.';return}$('#agNote').textContent='';if(v!==agendaUrl){agendaUrl=v;cal={};calWk='';calIds=new Set();calKey='';api.setAgenda(v);render();loadCal(true)}});
+$('#agUrl').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&!/^https:\/\//.test(v)){$('#agNote').textContent='Het adres moet met https:// beginnen.';return}$('#agNote').textContent='';if(v!==agendaUrl){agendaUrl=v;cal={};calTit={};calWk='';calIds=new Set();calKey='';api.setAgenda(v);render();loadCal(true)}});
 function zetTijden(ev){const v=$('#agTijd').value;let w=$('#agTot').value;if(ev&&ev.target.id==='agTijd'&&w&&/^\d{2}:\d{2}$/.test(v)&&mins(w)<=mins(v))w='';if(!/^\d{2}:\d{2}$/.test(v)||(w&&!/^\d{2}:\d{2}$/.test(w))){renderFam();return}
  if(w&&mins(w)<=mins(v)){$('#agNote').textContent='De eindtijd moet na de begintijd liggen.';return}$('#agNote').textContent='';
  const nt=w&&mins(w)!==mins(v)+60?w:'';if(v===etenstijd&&nt===etenstijdTot)return;etenstijd=v;etenstijdTot=nt;$('#agUitleg').textContent=uitleg();api.setEtenstijd(v==='18:00'?'':v,nt);loadCal(true)}
@@ -410,9 +413,9 @@ $('#grid').addEventListener('click',e=>{
  const b=e.target.closest('.st');
  if(b){tapCell(+b.dataset.d,b.dataset.m);return}
  const c=e.target.closest('.dayc');
- if(c){editDay=+c.dataset.day;$('#menuDay').textContent=`${DAYS[editDay]} ${fmt(addDays(week,editDay))}`;$('#menuIn').value=dishOf(editDay);$('#dlgMenu').showModal();$('#menuIn').focus()}
+ if(c){editDay=+c.dataset.day;$('#menuDay').textContent=`${DAYS[editDay]} ${fmt(addDays(week,editDay))}`;$('#menuIn').value=calTOf(editDay)||dishOf(editDay);$('#dlgMenu').showModal();$('#menuIn').focus()}
 });
-$('#dlgMenu').addEventListener('close',()=>{if($('#dlgMenu').returnValue!=='ok')return;const v=$('#menuIn').value.trim(),def=DEFAULTS[editDay]||'';if(dishOf(editDay)!==v){const nv=(v===def||(!v&&!def))?null:v;if(nv===null)delete menu[editDay];else menu[editDay]=nv;render();api.setMenu(wk,editDay,nv)}});
+$('#dlgMenu').addEventListener('close',()=>{if($('#dlgMenu').returnValue!=='ok')return;const v=$('#menuIn').value.trim(),def=DEFAULTS[editDay]||'';if(v&&v===calTOf(editDay))return;if(dishOf(editDay)!==v){const nv=(v===def||(!v&&!def))?null:v;if(nv===null)delete menu[editDay];else menu[editDay]=nv;render();api.setMenu(wk,editDay,nv)}});
 /* ---------- berichten ---------- */
 let msgs=[],showAll=false,me='';
 try{me=localStorage.getItem('weekmenu-ik')||''}catch(e){}
@@ -463,7 +466,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29o';
+const APP_VERSION='2026-11-29p';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
