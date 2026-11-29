@@ -120,7 +120,7 @@ dialog p{margin:0 0 12px;color:var(--mute);font-size:15px}
   <div><span class="st" data-v="laat"><span>L</span></span>later</div>
   <div><span class="st" data-v="niet"><span>✕</span></span>niet mee</div>
   <div><span class="st"><span>?</span></span>nog open</div>
-  <div class="agl" id="agLeg" hidden><span class="st cal" data-v="niet"><span>✕</span></span>volgens agenda</div>
+  <div class="agl" id="agLeg" hidden><span class="st cal" data-v="thuis"><span>✓</span></span>volgens agenda</div>
  </div>
  <p class="who" id="who"></p>
  <section class="chat" id="chat" aria-label="Berichten">
@@ -289,7 +289,8 @@ function localApi(){
 /* ---------- weergave ---------- */
 const st=(d,m)=>{const v=att[d+'_'+m];return NEXT[v]!==undefined&&v?v:''};
 // wat de agenda zegt (alleen 'laat' of 'niet'), als niemand het zelf heeft ingevuld
-const calOf=(d,m)=>{const v=(cal[ymd(addDays(week,d))]||{})[m];return v==='laat'||v==='niet'?v:''};
+// geen afspraak rond etenstijd = thuis, maar alleen als de agenda voor deze week is gelezen en die persoon erin wordt gezocht
+const calOf=(d,m)=>{const v=(cal[ymd(addDays(week,d))]||{})[m];return v==='laat'||v==='niet'?v:(calWk===wk&&calIds.has(m)?'thuis':'')};
 const eff=(d,m)=>st(d,m)||calOf(d,m);
 function render(){
  const today=ymd(new Date()),end=addDays(week,6),thisWeek=ymd(fridayOf(new Date()))===wk;
@@ -315,7 +316,7 @@ function render(){
  if(grp.laat.length)parts.push(`<strong>Later:</strong> ${grp.laat.join(', ')}`);
  if(grp.niet.length)parts.push(`<strong>Eet niet mee:</strong> ${grp.niet.join(', ')}`);
  if(grp[''].length)parts.push(`<strong>Nog niet ingevuld:</strong> ${grp[''].join(', ')}`);
- $('#agLeg').hidden=!Object.keys(cal).length;
+ $('#agLeg').hidden=calWk!==wk;
  $('#who').innerHTML=members.length?`${todayIdx>=0?'Vandaag':DAYS[0]}: `+parts.join(' · '):'Voeg eerst de gezinsleden toe via "Gezin bewerken".';
  renderFam();
  renderMe();
@@ -340,15 +341,15 @@ function openWeek(){
 // uitleg bij de etenstijd; moet kloppen met de regel in agenda-worker/worker.js
 function uitleg(t){
  const [h,m]=t.split(':').map(Number),b=h*60+m,f=x=>pad(Math.floor(x/60)%24)+':'+pad(x%60);
- return `Een afspraak met iemands naam die na ${f(b)} afloopt en vóór ${f(b+45)} begint, telt mee. Is hij uiterlijk ${f(b+90)} klaar, dan is diegene "later"; duurt hij langer, dan "niet mee". Afspraken die vóór ${f(b)} klaar zijn of pas na ${f(b+45)} beginnen, tellen niet.`;
+ return `Een afspraak met iemands naam die na ${f(b)} afloopt en vóór ${f(b+45)} begint, telt mee. Is hij uiterlijk ${f(b+90)} klaar, dan is diegene "later"; duurt hij langer, dan "niet mee". Afspraken die vóór ${f(b)} klaar zijn of pas na ${f(b+45)} beginnen, tellen niet. Zonder zo'n afspraak staat iemand op thuis.`;
 }
-let agendaUrl='',etenstijd='18:00',cal={},calKey='',calAt=0,calBusy=false;
+let agendaUrl='',etenstijd='18:00',cal={},calWk='',calIds=new Set(),calKey='',calAt=0,calBusy=false;
 function agendaQuery(){
  const wie=members.map(m=>{const n=[m.name,...String(m.agenda||'').split(',')].map(x=>x.trim().replace(/[,:|]/g,' ')).filter(x=>x.length>=2);return n.length?m.id+':'+n.join('|'):''}).filter(Boolean).join(',');
  return wie?'&van='+wk+'&dagen=7&eten='+etenstijd+'&wie='+encodeURIComponent(wie):'';
 }
 async function loadCal(force){
- if(!agendaUrl||!members.length){if(Object.keys(cal).length){cal={};render()}return}
+ if(!agendaUrl||!members.length){if(calWk){cal={};calWk='';calIds=new Set();render()}return}
  const q=agendaQuery(),key=agendaUrl+q;
  if(!q||calBusy)return;
  if(!force&&key===calKey&&Date.now()-calAt<10*60000)return;
@@ -358,12 +359,12 @@ async function loadCal(force){
   const r=await fetch(agendaUrl+(agendaUrl.includes('?')?'':'?')+q,{cache:'no-store'});
   const j=await r.json();if(!r.ok)throw new Error(j&&j.fout||r.status);
   const out={};for(const [dag,o] of Object.entries(j||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(dag)&&o&&typeof o==='object')out[dag]=o;
-  if(agendaUrl+agendaQuery()===key){cal=out;calKey=key;calAt=Date.now();$('#agNote').textContent='';render()}
+  if(agendaUrl+agendaQuery()===key){cal=out;calWk=wk;calIds=new Set(decodeURIComponent(q.split('&wie=')[1]).split(',').map(x=>x.split(':')[0]));calKey=key;calAt=Date.now();$('#agNote').textContent='';render()}
  }catch(e){console.error(e);$('#agNote').textContent='De agenda kon niet worden gelezen'+(e&&e.message&&e.message!=='Failed to fetch'?': '+e.message:'.')}
  finally{calBusy=false}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCal()});
-$('#agUrl').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&!/^https:\/\//.test(v)){$('#agNote').textContent='Het adres moet met https:// beginnen.';return}$('#agNote').textContent='';if(v!==agendaUrl){agendaUrl=v;cal={};calKey='';api.setAgenda(v);render();loadCal(true)}});
+$('#agUrl').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&!/^https:\/\//.test(v)){$('#agNote').textContent='Het adres moet met https:// beginnen.';return}$('#agNote').textContent='';if(v!==agendaUrl){agendaUrl=v;cal={};calWk='';calIds=new Set();calKey='';api.setAgenda(v);render();loadCal(true)}});
 $('#agTijd').addEventListener('change',e=>{const v=e.target.value;if(!/^\d{2}:\d{2}$/.test(v)){e.target.value=etenstijd;return}if(v!==etenstijd){etenstijd=v;$('#agUitleg').textContent=uitleg(v);api.setEtenstijd(v==='18:00'?'':v);loadCal(true)}});
 $('#alist').addEventListener('change',e=>{const t=e.target,m=members.find(x=>x.id===t.dataset.aid);if(!m)return;const v=t.value.trim();if(v!==(m.agenda||'')){api.saveMember(m.id,{name:m.name,order:m.order||0,agenda:v});m.agenda=v;loadCal(true)}});
 
@@ -444,7 +445,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29c';
+const APP_VERSION='2026-11-29d';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
