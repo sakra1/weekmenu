@@ -40,7 +40,8 @@ export default {
     const dagen = Math.min(Math.max(parseInt(u.searchParams.get('dagen') || '14', 10) || 14, 1), 62);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(van)) return out({ fout: 'Parameter van ontbreekt.' }, 400);
     const wie = parseWie(u.searchParams.get('wie') || '');
-    if (!wie.length) return out({});
+    const ini = parseIni(u.searchParams.get('ini') || '');
+    if (!wie.length && !ini.length) return out({});
 
     let ics;
     try { ics = await haalAgenda(env.ICS_URL.replace(/^webcal:/i, 'https:'), ctx); }
@@ -52,7 +53,7 @@ export default {
     let tot = t2 && +t2[1] < 24 && +t2[2] < 60 ? (+t2[1]) * 60 + (+t2[2]) : eten + 60;
     if (tot <= eten) tot = eten + 60;
     const woorden = (env.HELE_DAG_WOORDEN ?? STD_WOORDEN).split(',').map(norm).filter(Boolean);
-    return out(aanwezigheid(ics, van, dagen, wie, eten, tot, woorden));
+    return out(aanwezigheid(ics, van, dagen, wie, eten, tot, woorden, ini));
   }
 };
 
@@ -96,6 +97,30 @@ function noemt(titelWoorden, naam) {
   return false;
 }
 
+// initialen: "id1:S,id2:E" -> [{id, letter}]
+function parseIni(s) {
+  return s.split(',').map(p => {
+    const m = p.match(/^([^:]{1,40}):([A-Za-z])$/);
+    return m ? { id: m[1].trim(), letter: m[2].toUpperCase() } : null;
+  }).filter(Boolean).slice(0, 20);
+}
+
+// Blokjes hoofdletters in de titel, aan elkaar of met + & / ertussen ("MES", "S+E+M").
+// Alleen als élke letter een beginletter van een gezinslid is; anders telt het blokje niet
+// (zo blijven afkortingen als "ALV" buiten schot).
+function initialenIn(titel, ini) {
+  const ids = new Set(), letters = new Set(ini.map(i => i.letter));
+  const plat = String(titel || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  for (const blok of plat.match(/(?<![A-Za-z0-9])[A-Z](?:[+&\/]?[A-Z])+(?![A-Za-z0-9])/g) || []) {
+    const ls = blok.replace(/[+&\/]/g, '').split('');
+    if (!ls.every(l => letters.has(l))) continue;
+    for (const i of ini) if (ls.includes(i.letter)) ids.add(i.id);
+  }
+  return ids;
+}
+
+const IEDEREEN = ['iedereen', 'allemaal', 'gezin'];
+
 const ERGER = { laat: 1, niet: 2 };
 
 /*
@@ -108,8 +133,10 @@ const ERGER = { laat: 1, niet: 2 };
  *  - Hele-dag-afspraak waarin de naam staat telt alleen als "niet" wanneer de titel
  *    ook een van de HELE_DAG_WOORDEN bevat, ook als laatste deel van een woord
  *    (bijv. "mama vakantie", "Sam familieweekend", "Sam logeren bij opa").
+ *  - Wie er bedoeld is: een naam uit de lijst, een blokje initialen in hoofdletters ("MES"),
+ *    of het woord iedereen / allemaal / gezin (dan iedereen die een agendanaam heeft).
  */
-function aanwezigheid(ics, van, dagen, wie, eten, tot, woorden) {
+function aanwezigheid(ics, van, dagen, wie, eten, tot, woorden, ini = []) {
   const start = parseDatum(van), eind = addD(start, dagen);
   const res = {};
   const zet = (dag, id, s) => {
@@ -118,7 +145,10 @@ function aanwezigheid(ics, van, dagen, wie, eten, tot, woorden) {
   };
   for (const ev of uitklappen(parseIcs(ics), start, eind)) {
     const tw = woordenVan(ev.titel);
-    const wien = wie.filter(w => w.namen.some(n => noemt(tw, n)));
+    const alle = IEDEREEN.some(w => tw.includes(w));
+    const viaIni = initialenIn(ev.titel, ini);
+    const wien = wie.filter(w => alle || w.namen.some(n => noemt(tw, n)));
+    for (const id of viaIni) if (!wien.some(w => w.id === id)) wien.push({ id });
     if (!wien.length) continue;
     if (ev.heleDag) {
       if (!woorden.some(w => w.includes(' ') ? noemt(tw, w) : tw.some(x => x.endsWith(w)))) continue;
