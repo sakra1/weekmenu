@@ -460,7 +460,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29h';
+const APP_VERSION='2026-11-29i';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
@@ -468,6 +468,22 @@ async function checkUpdate(){
 }
 setTimeout(checkUpdate,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+
+/* ---------- vensters en het schermtoetsenbord (iPhone) ----------
+   Het toetsenbord maakt het zichtbare deel kleiner zonder dat de pagina meekrimpt.
+   Daarom passen we een open venster aan het zichtbare deel aan, en scrollen we het
+   veld waarin je typt in beeld. */
+const vv=window.visualViewport;
+function fitDlg(){
+ const d=document.querySelector('dialog[open]');if(!d||!vv)return;
+ const kb=innerHeight-vv.height>80;
+ if(kb){d.style.margin='0 auto';d.style.top=(vv.offsetTop+8)+'px';d.style.bottom='auto';d.style.maxHeight=(vv.height-16)+'px'}
+ else{d.style.margin=d.style.top=d.style.bottom=d.style.maxHeight=''}
+}
+if(vv){vv.addEventListener('resize',fitDlg);vv.addEventListener('scroll',fitDlg)}
+document.addEventListener('focusin',e=>{const d=e.target.closest&&e.target.closest('dialog');if(!d||!e.target.matches('input,select,textarea'))return;
+ setTimeout(()=>{fitDlg();e.target.scrollIntoView({block:'center',behavior:'smooth'})},350)});
+document.addEventListener('close',e=>{const d=e.target;if(d&&d.tagName==='DIALOG')d.style.margin=d.style.top=d.style.bottom=d.style.maxHeight=''},true);
 
 /* ---------- start ---------- */
 code=readCode();
