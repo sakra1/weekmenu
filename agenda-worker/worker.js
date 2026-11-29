@@ -116,6 +116,10 @@ function initialenIn(titel, ini) {
     if (!ls.every(l => letters.has(l))) continue;
     for (const i of ini) if (ls.includes(i.letter)) ids.add(i.id);
   }
+  // Eén losse hoofdletter telt alleen helemaal vooraan als eigen woord ("T werken", "S: tandarts"),
+  // zodat iets als "Plan B" of "vitamine D" niet meetelt.
+  const los = plat.match(/^\s*([A-Z])(?=[\s:,.]|$)/);
+  if (los) for (const i of ini) if (i.letter === los[1]) ids.add(i.id);
   return ids;
 }
 

@@ -154,7 +154,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
    <button class="btn pri" type="submit">Stuur</button>
   </form>
  </section>
- <div class="row stick"><button class="btn pri" id="chatClose" type="button">Sluiten</button></div>
+ <div class="row stick"><button class="btn pri" id="chatClose" type="button" autofocus>Sluiten</button></div>
 </dialog>
 
 <dialog id="dlgMenu">
@@ -425,7 +425,7 @@ const unread=list=>list.filter(x=>x.t>seen&&x.m!==me);
 function markSeen(){const mx=Math.max(seen,...msgs.map(x=>typeof x.t==='number'?x.t:0));if(mx>seen){seen=mx;try{localStorage.setItem('weekmenu-gezien',String(seen))}catch(e){}}}
 function scheduleSeen(){clearTimeout(seenTimer);if(chatVisible&&!document.hidden)seenTimer=setTimeout(()=>{markSeen();setTimeout(renderMsgs,1500);renderMsgsLight()},2500)}
 function renderMsgsLight(){const nw=unread(msgs);$('#dot').hidden=!nw.length;document.title='Weekmenu';try{navigator.clearAppBadge?.()}catch(e){}}
-$('#chatBtn').onclick=()=>{$('#dlgChat').showModal();document.activeElement&&document.activeElement.blur();chatVisible=true;renderMsgs();scheduleSeen();const l=$('#msgs');l.lastElementChild&&l.lastElementChild.scrollIntoView({block:'end'})};
+$('#chatBtn').onclick=()=>{$('#dlgChat').showModal();document.activeElement&&document.activeElement.blur();chatVisible=true;renderMsgs();scheduleSeen();const d=$('#dlgChat');d.scrollTop=d.scrollHeight};
 $('#chatClose').onclick=()=>$('#dlgChat').close();
 $('#dlgChat').addEventListener('close',()=>{chatVisible=false;clearTimeout(seenTimer);markSeen();renderMsgsLight()});
 document.addEventListener('visibilitychange',scheduleSeen);
@@ -463,7 +463,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29n';
+const APP_VERSION='2026-11-29o';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
@@ -476,11 +476,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdat
    Het toetsenbord maakt het zichtbare deel kleiner zonder dat de pagina meekrimpt.
    Daarom passen we een open venster aan het zichtbare deel aan, en scrollen we het
    veld waarin je typt in beeld. */
-const vv=window.visualViewport;
+const vv=window.visualViewport,touch=matchMedia('(pointer:coarse)').matches;
 function fitDlg(){
  const d=document.querySelector('dialog[open]');if(!d||!vv)return;
- const kb=innerHeight-vv.height>80;
- if(kb){d.style.margin='0 auto';d.style.top=(vv.offsetTop+8)+'px';d.style.bottom='auto';d.style.maxHeight=(vv.height-16)+'px'}
+ const a=document.activeElement,typt=a&&d.contains(a)&&a.matches('input:not([type=time]):not([type=date]):not([type=checkbox]):not([type=radio]),textarea');
+ /* Niet vergelijken met innerHeight: op de iPhone krimpt die soms mee met het toetsenbord,
+    waardoor het toetsenbord niet werd herkend. Op een touchscreen met een getypt veld
+    passen we het venster daarom altijd aan het zichtbare deel aan. */
+ const kb=typt&&(touch||innerHeight-vv.height>80);
+ if(kb){d.style.margin='0 auto';d.style.bottom='auto';d.style.maxHeight=(vv.height-16)+'px';
+  /* venster net boven het toetsenbord, niet tegen de bovenrand */
+  d.style.top=(vv.offsetTop+Math.max(8,vv.height-d.offsetHeight-8))+'px'}
  else{d.style.margin=d.style.top=d.style.bottom=d.style.maxHeight=''}
 }
 if(vv){vv.addEventListener('resize',fitDlg);vv.addEventListener('scroll',fitDlg)}
