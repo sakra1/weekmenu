@@ -57,6 +57,7 @@ h1 small{display:block;font-size:15px;font-weight:600;color:rgba(255,255,255,.88
 .sub{font-size:16px;margin:18px 0 4px}
 .in.sm{min-height:40px;font-size:15px}
 .fl{display:block;font-size:13px;color:var(--mute);margin:0 0 2px}
+.fr select.in{flex:0 0 96px;width:96px;padding:0 4px}
 .an{flex:0 0 76px;align-self:center;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .legend{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:space-between;margin:10px 2px 0;font-size:13px;color:var(--mute);align-items:center}
 .legend .st{display:inline-flex;min-height:0;border:0;cursor:default}
@@ -120,7 +121,7 @@ dialog p{margin:0 0 12px;color:var(--mute);font-size:15px}
   <div><span class="st" data-v="laat"><span>L</span></span>later</div>
   <div><span class="st" data-v="niet"><span>✕</span></span>niet mee</div>
   <div><span class="st"><span>?</span></span>nog open</div>
-  <div class="agl" id="agLeg" hidden><span class="st cal" data-v="thuis"><span>✓</span></span>volgens agenda</div>
+  <div class="agl" id="agLeg" hidden><span class="st cal" data-v="thuis"><span>✓</span></span>automatisch</div>
  </div>
  <p class="who" id="who"></p>
  <section class="chat" id="chat" aria-label="Berichten">
@@ -290,7 +291,9 @@ function localApi(){
 const st=(d,m)=>{const v=att[d+'_'+m];return NEXT[v]!==undefined&&v?v:''};
 // wat de agenda zegt (alleen 'laat' of 'niet'), als niemand het zelf heeft ingevuld
 // geen afspraak rond etenstijd = thuis, maar alleen als de agenda voor deze week is gelezen en die persoon erin wordt gezocht
-const calOf=(d,m)=>{const v=(cal[ymd(addDays(week,d))]||{})[m];return v==='laat'||v==='niet'?v:(calWk===wk&&calIds.has(m)?'thuis':'')};
+// standaard per gezinslid zonder afspraak: '' = thuis (als de agenda is gelezen), 'niet' = niet mee, 'open' = vraagteken
+const stdOf=m=>{const x=(members.find(y=>y.id===m)||{}).standaard;return x==='niet'||x==='open'?x:''};
+const calOf=(d,m)=>{const v=calWk===wk?(cal[ymd(addDays(week,d))]||{})[m]:'';if(v==='laat'||v==='niet')return v;const sd=stdOf(m);if(sd==='niet')return 'niet';if(sd==='open')return '';return calWk===wk&&calIds.has(m)?'thuis':''};
 const eff=(d,m)=>st(d,m)||calOf(d,m);
 function render(){
  const today=ymd(new Date()),end=addDays(week,6),thisWeek=ymd(fridayOf(new Date()))===wk;
@@ -305,7 +308,7 @@ function render(){
   let n=0,open=0;for(const m of members){const s=eff(d,m.id);if(s==='thuis'||s==='laat')n++;else if(!s)open++}
   h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b>${DAYS[d].slice(0,2)} ${date.getDate()}</b>${dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
   h+=`<div class="cnt${t}"><b>${members.length?n:'–'}</b>${open&&members.length?`<i>+${open} ?</i>`:''}</div>`;
-  h+=members.map(m=>{const s=eff(d,m.id),c=!st(d,m.id)&&s?' cal':'';return `<button class="st${t}${m.id===me?' mine':''}${c}" data-d="${d}" data-m="${esc(m.id)}" data-v="${s}" aria-label="${esc(m.name)} ${DAYS[d].toLowerCase()}: ${s||'onbekend'}${c?' (volgens agenda)':''}"${c?' title="Volgens de agenda"':''}><span>${SYM[s]}</span></button>`}).join('');
+  h+=members.map(m=>{const s=eff(d,m.id),c=!st(d,m.id)&&s?' cal':'';return `<button class="st${t}${m.id===me?' mine':''}${c}" data-d="${d}" data-m="${esc(m.id)}" data-v="${s}" aria-label="${esc(m.name)} ${DAYS[d].toLowerCase()}: ${s||'onbekend'}${c?' (automatisch)':''}"${c?' title="Automatisch (agenda of standaard)"':''}><span>${SYM[s]}</span></button>`}).join('');
  }
  g.innerHTML=h;
  // wie verwachten we vandaag (of vrijdag als we een andere week bekijken)
@@ -316,7 +319,7 @@ function render(){
  if(grp.laat.length)parts.push(`<strong>Later:</strong> ${grp.laat.join(', ')}`);
  if(grp.niet.length)parts.push(`<strong>Eet niet mee:</strong> ${grp.niet.join(', ')}`);
  if(grp[''].length)parts.push(`<strong>Nog niet ingevuld:</strong> ${grp[''].join(', ')}`);
- $('#agLeg').hidden=calWk!==wk;
+ $('#agLeg').hidden=calWk!==wk&&!members.some(m=>stdOf(m.id)==='niet');
  $('#who').innerHTML=members.length?`${todayIdx>=0?'Vandaag':DAYS[0]}: `+parts.join(' · '):'Voeg eerst de gezinsleden toe via "Gezin bewerken".';
  renderFam();
  renderMe();
@@ -325,7 +328,7 @@ function renderFam(){
  const u=$('#agUrl');if(document.activeElement!==u)u.value=agendaUrl;
  const et=$('#agTijd');if(document.activeElement!==et)et.value=etenstijd;
  $('#agUitleg').textContent=uitleg(etenstijd);
- const al=$('#alist');if(!al.contains(document.activeElement))al.innerHTML=members.length?`<p class="fl">Ook zo genoemd in de agenda (bijv. papa, mama), gescheiden door komma's</p>`+members.map(m=>`<div class="fr"><span class="an">${esc(m.name)}</span><input class="in sm" data-aid="${esc(m.id)}" value="${esc(m.agenda||'')}" maxlength="60" placeholder="andere namen" aria-label="Andere namen van ${esc(m.name)} in de agenda"></div>`).join(''):'';
+ const al=$('#alist');if(!al.contains(document.activeElement))al.innerHTML=members.length?`<p class="fl">Namen in de agenda (bijv. papa, mama), gescheiden door komma's, en wat geldt zonder afspraak</p>`+members.map(m=>{const sd=stdOf(m.id);return `<div class="fr"><span class="an">${esc(m.name)}</span><input class="in sm" data-aid="${esc(m.id)}" value="${esc(m.agenda||'')}" maxlength="60" placeholder="andere namen" aria-label="Andere namen van ${esc(m.name)} in de agenda"><select class="in sm" data-sid="${esc(m.id)}" aria-label="${esc(m.name)} zonder afspraak"><option value=""${sd===''?' selected':''}>thuis</option><option value="niet"${sd==='niet'?' selected':''}>niet mee</option><option value="open"${sd==='open'?' selected':''}>open</option></select></div>`}).join(''):'';
  $('#flist').innerHTML=members.map(m=>`<div class="fr"><input class="in" data-fid="${esc(m.id)}" value="${esc(m.name)}" maxlength="30" aria-label="Naam"><button class="btn${armed===m.id?' warn':''}" data-del="${esc(m.id)}">${armed===m.id?'Zeker?':'Weg'}</button></div>`).join('');
 }
 function openWeek(){
@@ -341,7 +344,7 @@ function openWeek(){
 // uitleg bij de etenstijd; moet kloppen met de regel in agenda-worker/worker.js
 function uitleg(t){
  const [h,m]=t.split(':').map(Number),b=h*60+m,f=x=>pad(Math.floor(x/60)%24)+':'+pad(x%60);
- return `Een afspraak met iemands naam die na ${f(b)} afloopt en vóór ${f(b+45)} begint, telt mee. Is hij uiterlijk ${f(b+90)} klaar, dan is diegene "later"; duurt hij langer, dan "niet mee". Afspraken die vóór ${f(b)} klaar zijn of pas na ${f(b+45)} beginnen, tellen niet. Zonder zo'n afspraak staat iemand op thuis.`;
+ return `Een afspraak met iemands naam die na ${f(b)} afloopt en vóór ${f(b+45)} begint, telt mee. Is hij uiterlijk ${f(b+90)} klaar, dan is diegene "later"; duurt hij langer, dan "niet mee". Afspraken die vóór ${f(b)} klaar zijn of pas na ${f(b+45)} beginnen, tellen niet. Zonder zo'n afspraak geldt wat je hieronder per persoon kiest (meestal thuis).`;
 }
 let agendaUrl='',etenstijd='18:00',cal={},calWk='',calIds=new Set(),calKey='',calAt=0,calBusy=false;
 function agendaQuery(){
@@ -366,7 +369,7 @@ async function loadCal(force){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCal()});
 $('#agUrl').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&!/^https:\/\//.test(v)){$('#agNote').textContent='Het adres moet met https:// beginnen.';return}$('#agNote').textContent='';if(v!==agendaUrl){agendaUrl=v;cal={};calWk='';calIds=new Set();calKey='';api.setAgenda(v);render();loadCal(true)}});
 $('#agTijd').addEventListener('change',e=>{const v=e.target.value;if(!/^\d{2}:\d{2}$/.test(v)){e.target.value=etenstijd;return}if(v!==etenstijd){etenstijd=v;$('#agUitleg').textContent=uitleg(v);api.setEtenstijd(v==='18:00'?'':v);loadCal(true)}});
-$('#alist').addEventListener('change',e=>{const t=e.target,m=members.find(x=>x.id===t.dataset.aid);if(!m)return;const v=t.value.trim();if(v!==(m.agenda||'')){api.saveMember(m.id,{name:m.name,order:m.order||0,agenda:v});m.agenda=v;loadCal(true)}});
+$('#alist').addEventListener('change',e=>{const t=e.target;if(t.dataset.sid){const m=members.find(x=>x.id===t.dataset.sid);if(!m)return;m.standaard=t.value;api.saveMember(m.id,{name:m.name,order:m.order||0,standaard:t.value});render();return}const m=members.find(x=>x.id===t.dataset.aid);if(!m)return;const v=t.value.trim();if(v!==(m.agenda||'')){api.saveMember(m.id,{name:m.name,order:m.order||0,agenda:v});m.agenda=v;loadCal(true)}});
 
 $('#prev').onclick=()=>{week=addDays(week,-7);openWeek()};
 $('#next').onclick=()=>{week=addDays(week,7);openWeek()};
@@ -445,7 +448,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29d';
+const APP_VERSION='2026-11-29e';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
