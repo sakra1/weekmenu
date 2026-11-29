@@ -52,6 +52,12 @@ h1 small{display:block;font-size:15px;font-weight:600;color:rgba(255,255,255,.88
 .st[data-v=thuis] span{background:var(--grn);border:0;color:#fff}
 .st[data-v=laat] span{background:var(--yel);border:0;color:var(--butink)}
 .st[data-v=niet] span{background:var(--red);border:0;color:#fff}
+.st.cal span{opacity:.62;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75);border:1.5px dashed var(--ink)}
+.legend .agl{white-space:normal}
+.sub{font-size:16px;margin:18px 0 4px}
+.in.sm{min-height:40px;font-size:15px}
+.fl{font-size:13px;color:var(--mute);margin:0 0 2px}
+.an{flex:0 0 76px;align-self:center;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .legend{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:space-between;margin:10px 2px 0;font-size:13px;color:var(--mute);align-items:center}
 .legend .st{display:inline-flex;min-height:0;border:0;cursor:default}
 .legend .st span{width:22px;height:22px;font-size:11px}
@@ -114,6 +120,7 @@ dialog p{margin:0 0 12px;color:var(--mute);font-size:15px}
   <div><span class="st" data-v="laat"><span>L</span></span>later</div>
   <div><span class="st" data-v="niet"><span>✕</span></span>niet mee</div>
   <div><span class="st"><span>?</span></span>nog open</div>
+  <div class="agl" id="agLeg" hidden><span class="st cal" data-v="niet"><span>✕</span></span>volgens agenda</div>
  </div>
  <p class="who" id="who"></p>
  <section class="chat" id="chat" aria-label="Berichten">
@@ -155,6 +162,12 @@ dialog p{margin:0 0 12px;color:var(--mute);font-size:15px}
  <p>Namen staan in het rooster als kolommen. Korte namen passen het best.</p>
  <div id="flist"></div>
  <form class="fr" id="addf"><input class="in" id="addn" maxlength="30" placeholder="Naam toevoegen" aria-label="Naam toevoegen"><button class="btn" type="submit">Toevoegen</button></form>
+ <h3 class="sub">Gezinsagenda</h3>
+ <p>Afspraken met iemands naam rond etenstijd vullen die kolom vanzelf in (lichter getekend). Wat je zelf aantikt gaat altijd voor. De afspraken zelf komen niet in de app: alleen "later" of "niet mee".</p>
+ <label class="fl" for="agUrl">Adres van de agendakoppeling</label>
+ <input class="in sm" id="agUrl" autocomplete="off" spellcheck="false" placeholder="https://…workers.dev/?k=…" aria-label="Adres van de agendakoppeling">
+ <p class="cnote" id="agNote"></p>
+ <div id="alist"></div>
  <div class="row"><button class="btn pri" id="famClose">Klaar</button></div>
 </dialog>
 
@@ -236,7 +249,8 @@ async function firebaseApi(cfg,code){
  let loaded=false;const timer=setTimeout(()=>{if(!loaded)note('Nog geen verbinding. Wat je invult wordt bewaard en later verstuurd.')},10000);
  const ok=s=>{if(!s.metadata.fromCache&&!loaded){loaded=true;clearTimeout(timer);note('')}};
  return{
-  watchMembers(cb){F.onSnapshot(fam,{includeMetadataChanges:true},s=>{ok(s);const m=(s.data()||{}).members||{};cb(Object.entries(m).filter(([,v])=>v).map(([id,v])=>({id,...v})))},fail)},
+  watchMembers(cb){F.onSnapshot(fam,{includeMetadataChanges:true},s=>{ok(s);const dt=s.data()||{},m=dt.members||{};cb(Object.entries(m).filter(([,v])=>v).map(([id,v])=>({id,...v})),dt)},fail)},
+  setAgenda(url){merge(fam,{agendaUrl:url||F.deleteField()})},
   watchWeek(k,cb){return F.onSnapshot(wref(k),{includeMetadataChanges:true},s=>{ok(s);const d=s.data()||{};cb(d.menu||{},d.att||{})},fail)},
   setMenu(k,d,dish){merge(wref(k),{menu:{[d]:dish===null?F.deleteField():dish}})},
   setAtt(k,d,m,s){merge(wref(k),{att:{[d+'_'+m]:s||F.deleteField()}})},
@@ -252,14 +266,15 @@ function localApi(){
  let fm=null,fw=null,cur='',fmsg=null;
  const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
  const W=k=>S.weeks[k]=S.weeks[k]||{menu:{},att:{}};
- const emitM=()=>fm&&fm(Object.entries(S.members).map(([id,v])=>({id,...v})));
+ const emitM=()=>fm&&fm(Object.entries(S.members).map(([id,v])=>({id,...v})),{agendaUrl:S.agendaUrl});
  const emitW=()=>{if(fw){const w=S.weeks[cur]||{};fw(w.menu||{},w.att||{})}};
  return{
   watchMembers(cb){fm=cb;emitM()},
   watchWeek(k,cb){cur=k;fw=cb;emitW();return()=>{fw=null}},
   setMenu(k,d,v){if(v===null)delete W(k).menu[d];else W(k).menu[d]=v;save();emitW()},
   setAtt(k,d,m,s){if(s)W(k).att[d+'_'+m]=s;else delete W(k).att[d+'_'+m];save();emitW()},
-  saveMember(id,v){S.members[id]=v;save();emitM()},
+  saveMember(id,v){S.members[id]={...(S.members[id]||{}),...v};save();emitM()},
+  setAgenda(url){if(url)S.agendaUrl=url;else delete S.agendaUrl;save();emitM()},
   delMember(id){delete S.members[id];save();emitM()},
   watchMsgs(cb){S.msgs=(S.msgs||[]).filter(x=>x.t>Date.now()-WEEK_MS);fmsg=cb;cb(S.msgs.slice(-30).reverse())},
   send(m,tekst){S.msgs=S.msgs||[];S.msgs.push({m,tekst,t:Date.now()});save();fmsg&&fmsg(S.msgs.slice(-30).reverse());return Promise.resolve(true)}
@@ -268,6 +283,9 @@ function localApi(){
 
 /* ---------- weergave ---------- */
 const st=(d,m)=>{const v=att[d+'_'+m];return NEXT[v]!==undefined&&v?v:''};
+// wat de agenda zegt (alleen 'laat' of 'niet'), als niemand het zelf heeft ingevuld
+const calOf=(d,m)=>{const v=(cal[ymd(addDays(week,d))]||{})[m];return v==='laat'||v==='niet'?v:''};
+const eff=(d,m)=>st(d,m)||calOf(d,m);
 function render(){
  const today=ymd(new Date()),end=addDays(week,6),thisWeek=ymd(fridayOf(new Date()))===wk;
  $('#range').textContent=`vr ${fmt(week)} – do ${fmt(end)}`;
@@ -278,25 +296,28 @@ function render(){
  for(let d=0;d<7;d++){
   const date=addDays(week,d),isT=ymd(date)===today;if(isT)todayIdx=d;
   const t=isT?' today':'',dish=dishOf(d);
-  let n=0,open=0;for(const m of members){const s=st(d,m.id);if(s==='thuis'||s==='laat')n++;else if(!s)open++}
+  let n=0,open=0;for(const m of members){const s=eff(d,m.id);if(s==='thuis'||s==='laat')n++;else if(!s)open++}
   h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b>${DAYS[d].slice(0,2)} ${date.getDate()}</b>${dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
   h+=`<div class="cnt${t}"><b>${members.length?n:'–'}</b>${open&&members.length?`<i>+${open} ?</i>`:''}</div>`;
-  h+=members.map(m=>{const s=st(d,m.id);return `<button class="st${t}${m.id===me?' mine':''}" data-d="${d}" data-m="${esc(m.id)}" data-v="${s}" aria-label="${esc(m.name)} ${DAYS[d].toLowerCase()}: ${s||'onbekend'}"><span>${SYM[s]}</span></button>`}).join('');
+  h+=members.map(m=>{const s=eff(d,m.id),c=!st(d,m.id)&&s?' cal':'';return `<button class="st${t}${m.id===me?' mine':''}${c}" data-d="${d}" data-m="${esc(m.id)}" data-v="${s}" aria-label="${esc(m.name)} ${DAYS[d].toLowerCase()}: ${s||'onbekend'}${c?' (volgens agenda)':''}"${c?' title="Volgens de agenda"':''}><span>${SYM[s]}</span></button>`}).join('');
  }
  g.innerHTML=h;
  // wie verwachten we vandaag (of vrijdag als we een andere week bekijken)
  const d=todayIdx>=0?todayIdx:0,grp={thuis:[],laat:[],niet:[],'':[]};
- for(const m of members)grp[st(d,m.id)].push(esc(m.name));
+ for(const m of members)grp[eff(d,m.id)].push(esc(m.name));
  const parts=[];
  if(grp.thuis.length)parts.push(`<strong>Thuis:</strong> ${grp.thuis.join(', ')}`);
  if(grp.laat.length)parts.push(`<strong>Later:</strong> ${grp.laat.join(', ')}`);
  if(grp.niet.length)parts.push(`<strong>Eet niet mee:</strong> ${grp.niet.join(', ')}`);
  if(grp[''].length)parts.push(`<strong>Nog niet ingevuld:</strong> ${grp[''].join(', ')}`);
+ $('#agLeg').hidden=!Object.keys(cal).length;
  $('#who').innerHTML=members.length?`${todayIdx>=0?'Vandaag':DAYS[0]}: `+parts.join(' · '):'Voeg eerst de gezinsleden toe via "Gezin bewerken".';
  renderFam();
  renderMe();
 }
 function renderFam(){
+ const u=$('#agUrl');if(document.activeElement!==u)u.value=agendaUrl;
+ const al=$('#alist');if(!al.contains(document.activeElement))al.innerHTML=members.length?`<p class="fl">Ook zo genoemd in de agenda (bijv. papa, mama), gescheiden door komma's</p>`+members.map(m=>`<div class="fr"><span class="an">${esc(m.name)}</span><input class="in sm" data-aid="${esc(m.id)}" value="${esc(m.agenda||'')}" maxlength="60" placeholder="andere namen" aria-label="Andere namen van ${esc(m.name)} in de agenda"></div>`).join(''):'';
  $('#flist').innerHTML=members.map(m=>`<div class="fr"><input class="in" data-fid="${esc(m.id)}" value="${esc(m.name)}" maxlength="30" aria-label="Naam"><button class="btn${armed===m.id?' warn':''}" data-del="${esc(m.id)}">${armed===m.id?'Zeker?':'Weg'}</button></div>`).join('');
 }
 function openWeek(){
@@ -304,9 +325,35 @@ function openWeek(){
  if(unsubWeek)unsubWeek();
  unsubWeek=api.watchWeek(wk,(m,a)=>{menu=m;att=a;render()});
  render();
+ loadCal();
 }
 
 /* ---------- invoer ---------- */
+/* ---------- gezinsagenda ---------- */
+let agendaUrl='',cal={},calKey='',calAt=0,calBusy=false;
+function agendaQuery(){
+ const wie=members.map(m=>{const n=[m.name,...String(m.agenda||'').split(',')].map(x=>x.trim().replace(/[,:|]/g,' ')).filter(x=>x.length>=2);return n.length?m.id+':'+n.join('|'):''}).filter(Boolean).join(',');
+ return wie?'&van='+wk+'&dagen=7&wie='+encodeURIComponent(wie):'';
+}
+async function loadCal(force){
+ if(!agendaUrl||!members.length){if(Object.keys(cal).length){cal={};render()}return}
+ const q=agendaQuery(),key=agendaUrl+q;
+ if(!q||calBusy)return;
+ if(!force&&key===calKey&&Date.now()-calAt<10*60000)return;
+ calBusy=true;
+ try{
+  const u=new URL(agendaUrl);if(u.protocol!=='https:')throw new Error('adres');
+  const r=await fetch(agendaUrl+(agendaUrl.includes('?')?'':'?')+q,{cache:'no-store'});
+  const j=await r.json();if(!r.ok)throw new Error(j&&j.fout||r.status);
+  const out={};for(const [dag,o] of Object.entries(j||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(dag)&&o&&typeof o==='object')out[dag]=o;
+  if(agendaUrl+agendaQuery()===key){cal=out;calKey=key;calAt=Date.now();$('#agNote').textContent='';render()}
+ }catch(e){console.error(e);$('#agNote').textContent='De agenda kon niet worden gelezen'+(e&&e.message&&e.message!=='Failed to fetch'?': '+e.message:'.')}
+ finally{calBusy=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCal()});
+$('#agUrl').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&!/^https:\/\//.test(v)){$('#agNote').textContent='Het adres moet met https:// beginnen.';return}$('#agNote').textContent='';if(v!==agendaUrl){agendaUrl=v;cal={};calKey='';api.setAgenda(v);render();loadCal(true)}});
+$('#alist').addEventListener('change',e=>{const t=e.target,m=members.find(x=>x.id===t.dataset.aid);if(!m)return;const v=t.value.trim();if(v!==(m.agenda||'')){api.saveMember(m.id,{name:m.name,order:m.order||0,agenda:v});m.agenda=v;loadCal(true)}});
+
 $('#prev').onclick=()=>{week=addDays(week,-7);openWeek()};
 $('#next').onclick=()=>{week=addDays(week,7);openWeek()};
 $('#now').onclick=()=>{week=fridayOf(new Date());openWeek()};
@@ -317,7 +364,7 @@ function tapCell(d,m){
   $('#whoList').innerHTML=members.map(x=>`<button class="btn" type="button" data-who="${esc(x.id)}">${esc(x.name)}</button>`).join('');$('#dlgWho').showModal();return}
  if(m===me){doCell(d,m);return}
  pending={d,m};const s=NEXT[st(d,m)];
- $('#confTxt').textContent=`Je past ${nameOf(m)} aan voor ${DAYS[d].toLowerCase()}: ${s?{thuis:'thuis',laat:'later',niet:'eet niet mee'}[s]:'leeg'}.`;
+ $('#confTxt').textContent=`Je past ${nameOf(m)} aan voor ${DAYS[d].toLowerCase()}: ${s?{thuis:'thuis',laat:'later',niet:'eet niet mee'}[s]:calOf(d,m)?'wat de agenda zegt':'leeg'}.`;
  $('#dlgConf').showModal();
 }
 $('#whoList').addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(!b)return;me=b.dataset.who;try{localStorage.setItem('weekmenu-ik',me)}catch(x){}$('#dlgWho').close();render();if(pending){const p=pending;pending=null;tapCell(p.d,p.m)}});
@@ -384,7 +431,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-27k';
+const APP_VERSION='2026-11-29a';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
@@ -401,7 +448,7 @@ else{
  try{api=FIREBASE_CONFIG?await firebaseApi(FIREBASE_CONFIG,code):localApi()}
  catch(e){console.error(e);api=localApi();note('Kan de gedeelde lijst niet laden. Wat je nu invult blijft alleen op dit apparaat.')}
  if(!FIREBASE_CONFIG)note('Proefmodus: nog niet gekoppeld aan de gedeelde opslag. Gegevens blijven op dit apparaat.');
- api.watchMembers(list=>{members=list.filter(m=>typeof m.name==='string').sort((a,b)=>(a.order||0)-(b.order||0));render()});
+ api.watchMembers((list,doc)=>{members=list.filter(m=>typeof m.name==='string').sort((a,b)=>(a.order||0)-(b.order||0));agendaUrl=doc&&typeof doc.agendaUrl==='string'?doc.agendaUrl:'';render();loadCal()});
  openWeek();
  api.watchMsgs(list=>{msgs=list;renderMsgs();scheduleSeen()});
 }
