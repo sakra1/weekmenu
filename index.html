@@ -86,13 +86,16 @@ h1 small{display:block;font-size:15px;font-weight:600;color:rgba(255,255,255,.88
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
 .btn.pri{background:var(--tom);color:#fff;border-color:var(--tom)}
 .btn.warn{background:var(--tom);border-color:var(--tom);color:#fff}
-dialog{border:0;border-radius:18px;padding:20px;width:min(94vw,440px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog{border:0;border-radius:18px;padding:20px;width:min(94vw,440px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(20,18,16,.45)}
 dialog h2{margin:0 0 4px;font-size:22px}
 dialog p{margin:0 0 12px;color:var(--mute);font-size:15px}
 .in{width:100%;min-height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 .dish{font:700 26px Caveat,cursive}
 .row{display:flex;gap:8px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap}
+/* achtergrond niet laten meescrollen als een venster open is; Klaar blijft onderaan zichtbaar */
+html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
+#dlgFam .row.stick{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:10px 20px 14px;background:var(--bg);border-top:1px solid var(--line)}
 .fr{display:flex;gap:8px;margin-bottom:8px}
 .fr .in{flex:1}
 .link{word-break:break-all;font-size:14px;padding:10px 12px;background:var(--off);border-radius:10px;margin-bottom:8px;user-select:all}
@@ -171,7 +174,7 @@ dialog p{margin:0 0 12px;color:var(--mute);font-size:15px}
  <input class="in sm" id="agUrl" autocomplete="off" spellcheck="false" placeholder="https://…workers.dev/?k=…" aria-label="Adres van de agendakoppeling">
  <p class="cnote" id="agNote"></p>
  <div id="alist"></div>
- <div class="row"><button class="btn pri" id="famClose">Klaar</button></div>
+ <div class="row stick"><button class="btn pri" id="famClose">Klaar</button></div>
 </dialog>
 
 <dialog id="dlgWho">
@@ -448,7 +451,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29f';
+const APP_VERSION='2026-11-29g';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
