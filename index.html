@@ -369,7 +369,7 @@ async function loadCal(force){
  if(!agendaUrl||!members.length){if(calWk){cal={};calWk='';calIds=new Set();render()}return}
  const q=agendaQuery(),key=agendaUrl+q;
  if(!q||calBusy)return;
- if(!force&&key===calKey&&Date.now()-calAt<10*60000)return;
+ if(!force&&key===calKey&&Date.now()-calAt<2*60000)return;
  calBusy=true;
  try{
   const u=new URL(agendaUrl);if(u.protocol!=='https:')throw new Error('adres');
@@ -462,7 +462,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29l';
+const APP_VERSION='2026-11-29m';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
