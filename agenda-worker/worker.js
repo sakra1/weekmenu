@@ -3,7 +3,9 @@
  *
  * Leest de gedeelde iCloud-gezinsagenda en geeft per dag en per gezinslid alleen
  * terug of diegene volgens de agenda "laat" (later thuis) of "niet" (eet niet mee) is.
- * Titels, tijden en notities van afspraken verlaten deze Worker nooit.
+ * Tijden en notities van afspraken verlaten deze Worker nooit. Alleen bij een afspraak
+ * tijdens het eten met 3 of meer gezinsleden (bijv. "verjaardag oma STEM") gaat een
+ * opgeschoonde titel mee, zonder namen of beginletters, zodat de app hem als menu kan tonen.
  *
  * Instellingen (Cloudflare → Worker → Settings → Variables and Secrets):
  *   ICS_URL           (geheim)  de agendalink, met https:// in plaats van webcal://
@@ -16,7 +18,8 @@
  * Aanroep door de app:
  *   GET /?k=SLEUTEL&van=2026-11-27&dagen=14&wie=id1:Sam|samm,id2:Kim|mama
  * Antwoord:
- *   {"2026-11-30":{"id1":"laat"},"2026-12-05":{"id2":"niet"}}
+ *   {"2026-11-30":{"id1":"laat"},"2026-12-05":{"id2":"niet"},"_titels":{"2026-12-05":"Verjaardag oma"}}
+ *   (_titels alleen met &menu=1)
  */
 
 const TZ = 'Europe/Amsterdam';
@@ -53,7 +56,7 @@ export default {
     let tot = t2 && +t2[1] < 24 && +t2[2] < 60 ? (+t2[1]) * 60 + (+t2[2]) : eten + 60;
     if (tot <= eten) tot = eten + 60;
     const woorden = (env.HELE_DAG_WOORDEN ?? STD_WOORDEN).split(',').map(norm).filter(Boolean);
-    return out(aanwezigheid(ics, van, dagen, wie, eten, tot, woorden, ini));
+    return out(aanwezigheid(ics, van, dagen, wie, eten, tot, woorden, ini, u.searchParams.get('menu') === '1'));
   }
 };
 
@@ -125,6 +128,27 @@ function initialenIn(titel, ini) {
 
 const IEDEREEN = ['iedereen', 'allemaal', 'gezin'];
 
+// Titel zonder namen, beginletters en "iedereen", voor op het menu:
+// "verjaardag oma STEM" -> "Verjaardag oma", "End of year dinner (SEM)" -> "End of year dinner".
+function schoneTitel(titel, wie, ini) {
+  const letters = new Set(ini.map(i => i.letter));
+  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let t = String(titel || '').normalize('NFC');
+  t = t.replace(/(?<![A-Za-z0-9])[A-Z](?:[+&\/]?[A-Z])+(?![A-Za-z0-9])/g,
+    b => b.replace(/[+&\/]/g, '').split('').every(l => letters.has(l)) ? ' ' : b);
+  t = t.replace(/^\s*([A-Z])(?=[\s:,.]|$)/, (m, l) => letters.has(l) ? ' ' : m);
+  const namen = [...new Set(wie.flatMap(w => w.namen).concat(IEDEREEN))].sort((a, b) => b.length - a.length);
+  for (const n of namen) t = t.replace(new RegExp('(?<![\\p{L}\\p{N}])' + esc(n) + '(?![\\p{L}\\p{N}])', 'giu'), ' ');
+  t = t.replace(/\(\s*\)|\[\s*\]/g, ' ').replace(/\s+/g, ' ');
+  // losse verbindingswoorden en tekens aan het begin en eind weghalen ("Sam en Kim naar zee" -> "naar zee")
+  const rand = /^(?:\s|[,;:+&\/\-–—]|\b(?:en|met|and|with)\b)+|(?:\s|[,;:+&\/\-–—]|\b(?:en|met|and|with)\b)+$/gi;
+  let vorige;
+  do { vorige = t; t = t.replace(rand, '').replace(/^(?:en|met)\s+/i, ''); } while (t !== vorige);
+  t = t.replace(/\s*,\s*(?:,\s*)+/g, ', ').replace(/\s+(en|met)\s+(en|met)\s+/gi, ' $2 ').trim();
+  if (t.length < 2) return '';
+  return (t[0].toUpperCase() + t.slice(1)).slice(0, 60);
+}
+
 const ERGER = { laat: 1, niet: 2 };
 
 /*
@@ -140,9 +164,15 @@ const ERGER = { laat: 1, niet: 2 };
  *  - Wie er bedoeld is: een naam uit de lijst, een blokje initialen in hoofdletters ("MES"),
  *    of het woord iedereen / allemaal / gezin (dan iedereen die een agendanaam heeft).
  */
-function aanwezigheid(ics, van, dagen, wie, eten, tot, woorden, ini = []) {
+function aanwezigheid(ics, van, dagen, wie, eten, tot, woorden, ini = [], metTitels = false) {
   const start = parseDatum(van), eind = addD(start, dagen);
-  const res = {};
+  const res = {}, titels = {};
+  // titel van een afspraak met 3+ gezinsleden onthouden; bij meer op één dag die met de meeste mensen
+  const titel = (dag, ev, wien) => {
+    if (!metTitels || wien.length < 3) return;
+    const t = schoneTitel(ev.titel, wie, ini);
+    if (t && (!titels[dag] || wien.length > titels[dag].n)) titels[dag] = { t, n: wien.length };
+  };
   const zet = (dag, id, s) => {
     const r = res[dag] = res[dag] || {};
     if (!r[id] || ERGER[s] > ERGER[r[id]]) r[id] = s;
@@ -159,6 +189,7 @@ function aanwezigheid(ics, van, dagen, wie, eten, tot, woorden, ini = []) {
       for (let d = ev.start; d < ev.eind; d = addD(d, 1)) {
         if (d < start || d >= eind) continue;
         for (const w of wien) zet(fmtD(d), w.id, 'niet');
+        titel(fmtD(d), ev, wien);
       }
     } else {
       // splits per dag (afspraken over middernacht)
@@ -169,8 +200,13 @@ function aanwezigheid(ics, van, dagen, wie, eten, tot, woorden, ini = []) {
         if (!(em > eten && bm < tot)) continue;
         const s = em <= tot + 30 ? 'laat' : 'niet';
         for (const w of wien) zet(fmtD(d), w.id, s);
+        titel(fmtD(d), ev, wien);
       }
     }
+  }
+  if (metTitels && Object.keys(titels).length) {
+    res._titels = {};
+    for (const [d, o] of Object.entries(titels)) res._titels[d] = o.t;
   }
   return res;
 }
