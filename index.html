@@ -31,6 +31,9 @@ h1 small{display:block;font-size:15px;font-weight:600;color:rgba(255,255,255,.88
 .note{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--off);font-size:14px}
 .note:empty{display:none}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 34px repeat(var(--n),var(--cw));border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.grid.swl{animation:swl .22s ease-out}.grid.swr{animation:swr .22s ease-out}
+@keyframes swl{from{transform:translateX(28px);opacity:.4}}@keyframes swr{from{transform:translateX(-28px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.grid.swl,.grid.swr{animation:none}}
 .grid>*{border-top:1px solid var(--line);min-height:56px;display:flex;align-items:center}
 .hd{border-top:0;min-height:34px;font-size:12px;font-weight:600;color:var(--mute);justify-content:center;padding:0 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;line-height:34px;text-align:center}
 .hd.l{text-align:left;padding-left:12px}
@@ -50,7 +53,8 @@ h1 small{display:block;font-size:15px;font-weight:600;color:rgba(255,255,255,.88
 .hd.mine{color:var(--tom);font-weight:800}
 .whol{display:grid;gap:8px;margin-bottom:4px}
 .whol .btn{width:100%}
-.st span{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:800;border:1.5px dashed var(--line);color:var(--mute)}
+.st span{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:800;line-height:1;border:1.5px dashed var(--line);color:var(--mute)}
+.st span svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;display:block}
 .st[data-v=thuis] span{background:var(--grn);border:0;color:#fff}
 .st[data-v=laat] span{background:var(--yel);border:0;color:var(--butink)}
 .st[data-v=niet] span{background:var(--red);border:0;color:#fff}
@@ -126,11 +130,11 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  <p class="note" id="note">Laden…</p>
  <div class="grid" id="grid"></div>
  <div class="legend">
-  <div><span class="st" data-v="thuis"><span>✓</span></span>thuis</div>
+  <div><span class="st" data-v="thuis"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4l3 3 6.6-6.8"/></svg></span></span>thuis</div>
   <div><span class="st" data-v="laat"><span>L</span></span>later</div>
-  <div><span class="st" data-v="niet"><span>✕</span></span>niet mee</div>
+  <div><span class="st" data-v="niet"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></span>niet mee</div>
   <div id="openLeg"><span class="st"><span>?</span></span>nog open</div>
-  <div id="agLeg" hidden><span class="st cal" data-v="thuis"><span>✓</span></span>automatisch</div>
+  <div id="agLeg" hidden><span class="st cal" data-v="thuis"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4l3 3 6.6-6.8"/></svg></span></span>automatisch</div>
  </div>
  <p class="who" id="who"></p>
  <div class="acts">
@@ -222,7 +226,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const DAYS=['Vrijdag','Zaterdag','Zondag','Maandag','Dinsdag','Woensdag','Donderdag'];
 const MON=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
 const NEXT={'':'thuis',thuis:'laat',laat:'niet',niet:''};
-const SYM={thuis:'✓',laat:'L',niet:'✕','':'?'};
+const SYM={thuis:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4l3 3 6.6-6.8"/></svg>',laat:'L',niet:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>','':'?'};
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const fridayOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+2)%7));return x};
@@ -395,6 +399,16 @@ $('#alist').addEventListener('change',e=>{const t=e.target;if(t.dataset.sid){con
 
 $('#prev').onclick=()=>{week=addDays(week,-7);openWeek()};
 $('#next').onclick=()=>{week=addDays(week,7);openWeek()};
+/* Vegen over het schema = vorige/volgende week. Alleen een duidelijke, snelle, vooral
+   horizontale beweging telt, zodat tikken op bolletjes en omhoog/omlaag scrollen gewoon werken. */
+{let sx=0,sy=0,st=0,mee=false;const g=$('#grid');
+ g.addEventListener('touchstart',e=>{mee=e.touches.length===1;if(!mee)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()},{passive:true});
+ g.addEventListener('touchend',e=>{if(!mee||document.querySelector('dialog[open]'))return;mee=false;
+  const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy)||Date.now()-st>800)return;
+  $(dx<0?'#next':'#prev').click();
+  g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true});
+ g.addEventListener('animationend',()=>g.classList.remove('swl','swr'))}
 $('#now').onclick=()=>{week=fridayOf(new Date());openWeek()};
 function doCell(d,m){const s=NEXT[st(d,m)];if(s)att[d+'_'+m]=s;else delete att[d+'_'+m];render();api.setAtt(wk,d,m,s)}
 let pending=null;
@@ -467,7 +481,7 @@ $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29q';
+const APP_VERSION='2026-11-29r';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
