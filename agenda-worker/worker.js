@@ -8,8 +8,8 @@
  * Instellingen (Cloudflare → Worker → Settings → Variables and Secrets):
  *   ICS_URL           (geheim)  de agendalink, met https:// in plaats van webcal://
  *   SLEUTEL           (geheim)  een zelfgekozen lange code; de app stuurt die mee als ?k=
- *   ETENSTIJD         (optie)   tijdstip van het avondeten, standaard 18:00
- *                               (de app stuurt zijn eigen etenstijd mee als &eten=18:00; die gaat voor)
+ *   ETENSTIJD         (optie)   begin van het avondeten, standaard 18:00 (eind: een uur later)
+ *                               (de app stuurt zijn eigen etenstijd mee als &eten=18:00&tot=19:00; die gaat voor)
  *   HELE_DAG_WOORDEN  (optie)   woorden waardoor een hele-dag-afspraak telt als "niet mee",
  *                               gescheiden door komma's. Leeg = hele-dag-afspraken tellen nooit.
  *
@@ -48,8 +48,11 @@ export default {
 
     const tijd = (u.searchParams.get('eten') || env.ETENSTIJD || '18:00').match(/^(\d{1,2})[:.](\d{2})$/);
     const eten = tijd && +tijd[1] < 24 && +tijd[2] < 60 ? (+tijd[1]) * 60 + (+tijd[2]) : 18 * 60;
+    const t2 = (u.searchParams.get('tot') || '').match(/^(\d{1,2})[:.](\d{2})$/);
+    let tot = t2 && +t2[1] < 24 && +t2[2] < 60 ? (+t2[1]) * 60 + (+t2[2]) : eten + 60;
+    if (tot <= eten) tot = eten + 60;
     const woorden = (env.HELE_DAG_WOORDEN ?? STD_WOORDEN).split(',').map(norm).filter(Boolean);
-    return out(aanwezigheid(ics, van, dagen, wie, eten, woorden));
+    return out(aanwezigheid(ics, van, dagen, wie, eten, tot, woorden));
   }
 };
 
@@ -98,15 +101,15 @@ const ERGER = { laat: 1, niet: 2 };
 /*
  * De regel:
  *  - Afspraak met tijd waarin de naam staat:
- *      eindigt na het begin van het eten en begint vóór etenstijd + 45 min, dan:
- *        eindigt uiterlijk 90 min na etenstijd  -> "laat"  (bijv. les tot 18:30)
- *        anders                                  -> "niet" (bijv. uit eten 18:00-20:30)
- *    Afspraken die pas na het eten beginnen of ervoor eindigen tellen niet.
+ *      valt (deels) in de etenstijd (eindigt na het begin en begint vóór het eind), dan:
+ *        klaar uiterlijk een half uur na het eind van het eten -> "laat" (bijv. les tot 18:30)
+ *        anders                                                 -> "niet" (bijv. uit eten 18:00-20:30)
+ *    Afspraken die helemaal vóór of na de etenstijd vallen tellen niet.
  *  - Hele-dag-afspraak waarin de naam staat telt alleen als "niet" wanneer de titel
  *    ook een van de HELE_DAG_WOORDEN bevat, ook als laatste deel van een woord
  *    (bijv. "mama vakantie", "Sam familieweekend", "Sam logeren bij opa").
  */
-function aanwezigheid(ics, van, dagen, wie, eten, woorden) {
+function aanwezigheid(ics, van, dagen, wie, eten, tot, woorden) {
   const start = parseDatum(van), eind = addD(start, dagen);
   const res = {};
   const zet = (dag, id, s) => {
@@ -129,8 +132,8 @@ function aanwezigheid(ics, van, dagen, wie, eten, woorden) {
         if (d < start || d >= eind) continue;
         const b = Math.max(ev.start, d), e = Math.min(ev.eind, addD(d, 1));
         const bm = (b - d) / 60000, em = (e - d) / 60000;
-        if (!(em > eten && bm < eten + 45)) continue;
-        const s = em <= eten + 90 ? 'laat' : 'niet';
+        if (!(em > eten && bm < tot)) continue;
+        const s = em <= tot + 30 ? 'laat' : 'niet';
         for (const w of wien) zet(fmtD(d), w.id, s);
       }
     }
