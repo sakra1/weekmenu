@@ -25,6 +25,12 @@ button,input{font:inherit;color:inherit}
 .top :focus-visible{outline-color:#fff}
 .top{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:12px;border-radius:18px;background:linear-gradient(120deg,#ff8a3d,#ff5a5f 60%,#ff4f8b);color:#fff;box-shadow:0 6px 18px rgba(255,90,80,.25)}
 h1{font-size:30px;line-height:1.05;margin:0;font-weight:800;flex:1}
+.btn.info{aspect-ratio:1;padding:0;margin-left:auto;border-radius:50%;font:italic 700 19px/1 Georgia,serif;color:var(--mute)}
+#dlgInfo details{border-top:1px solid var(--line);padding:10px 0}
+#dlgInfo summary{font-weight:700;cursor:pointer;font-size:16px}
+#dlgInfo details p,#dlgInfo details li{color:var(--ink);font-size:15px}
+#dlgInfo details p{margin:8px 0 0}#dlgInfo ol,#dlgInfo ul{margin:8px 0 0;padding-left:20px}
+#dlgInfo .row.stick{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:10px 20px 14px;background:var(--bg);border-top:1px solid var(--line)}
 h1 small{display:block;font-size:15px;font-weight:600;color:rgba(255,255,255,.88);margin-top:3px}
 .ib{min-width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.22);color:#fff;cursor:pointer;font-size:20px;font-weight:600;padding:0 10px}
 .ib.txt{font-size:15px}
@@ -153,6 +159,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  <div class="acts">
   <button class="btn" id="famBtn">Gezin bewerken</button>
   <button class="btn" id="shareBtn">Link delen</button>
+  <button class="btn info" id="infoBtn" type="button" aria-label="Hoe werkt de app?" title="Hoe werkt de app?">i</button>
  </div>
 </div>
 
@@ -213,6 +220,57 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  <h2>Iemand anders aanpassen?</h2>
  <p id="confTxt"></p>
  <div class="row"><button class="btn" id="confNo" type="button">Annuleren</button><button class="btn pri" id="confOk" type="button">Ja, wijzig</button></div>
+</dialog>
+
+<dialog id="dlgInfo">
+ <h2>Hoe werkt de app?</h2>
+ <p>Een overzicht van de onderdelen waar het weekmenu op draait, voor als je het even niet meer weet. Alles gebruikt de gratis versie.</p>
+ <details open><summary>In het kort</summary>
+  <ul>
+   <li><b>GitHub</b> bewaart de app zelf (één bestand, index.html) en zet hem online via GitHub Pages.</li>
+   <li><b>Firebase</b> (van Google) bewaart wat jullie invullen: menu, wie er mee-eet, berichten en de gezinsinstellingen.</li>
+   <li><b>iCloud</b>: de gedeelde gezinsagenda, met een deellink.</li>
+   <li><b>Cloudflare</b> draait een klein programmaatje (de "worker") dat de agenda leest en de app alleen vertelt wie later komt of niet mee-eet.</li>
+  </ul>
+ </details>
+ <details><summary>GitHub: de app zelf</summary>
+  <p>De app staat in de repository <i>weekmenu</i> op GitHub. Een wijziging gaat via een pull request; zodra die is samengevoegd, staat de nieuwe versie binnen een paar minuten online. Open apps verversen zichzelf, je hoeft niets te doen.</p>
+  <p>De map <i>agenda-worker</i> bevat het programmaatje voor Cloudflare (worker.js) met een handleiding, en firestore.rules de beveiligingsregels voor Firebase.</p>
+ </details>
+ <details><summary>Firebase: de gedeelde gegevens</summary>
+  <p>Alles wat jullie invullen staat in Firestore, bij jullie gezinscode. Die code zit in de link die je deelt: wie de link heeft, kan meekijken en invullen, anderen zien niets.</p>
+  <p>Beheer gebeurt in de Firebase-console (console.firebase.google.com, inloggen met Google). De beveiligingsregels staan onder Firestore → Rules; daar hoort de inhoud van firestore.rules.</p>
+ </details>
+ <details><summary>Agenda: iCloud en Cloudflare</summary>
+  <p>Een browser mag de iCloud-agenda niet zelf lezen, daarom doet de worker bij Cloudflare dat. Hij haalt de agenda hooguit elke 2 minuten op en stuurt de app alleen per dag wie <b>later</b> komt of <b>niet mee</b> eet. Bij een afspraak tijdens het eten met 3 of meer gezinsleden stuurt hij ook de titel mee (zonder namen), die als menu verschijnt. Tijden en notities verlaten de worker nooit.</p>
+  <p>De agendalink en een eigen sleutel staan als geheime instellingen in Cloudflare (ICS_URL en SLEUTEL), niet in de app. In de app staat alleen het adres van de worker met die sleutel (Gezin bewerken → Adres van de agendakoppeling).</p>
+  <p><b>Worker bijwerken</b> (als Claude zegt dat worker.js is veranderd):</p>
+  <ol>
+   <li>Ga naar dash.cloudflare.com en log in met Google.</li>
+   <li>Workers &amp; Pages → weekmenu-agenda → Edit code.</li>
+   <li>Kopieer alles uit agenda-worker/worker.js op GitHub (knop "Raw" of het kopieer-icoon), plak het eroverheen en klik Deploy.</li>
+  </ol>
+  <p>De geheime instellingen blijven gewoon staan.</p>
+ </details>
+ <details><summary>Hoe de agenda wordt gelezen</summary>
+  <ul>
+   <li>Een afspraak telt als er een naam in staat (of een andere naam uit Gezin bewerken, zoals papa), beginletters in hoofdletters ("MES", "S+T", of één letter vooraan zoals "T werken"), of het woord iedereen, allemaal of gezin.</li>
+   <li>Valt hij in de etenstijd en is hij uiterlijk een half uur na het eten klaar: <b>later</b>. Duurt hij langer: <b>niet mee</b>.</li>
+   <li>Een hele-dag-afspraak telt alleen met een woord als vakantie, weekend, logeren, bij, weg of kamp.</li>
+   <li>Zonder afspraak geldt de standaard per gezinslid (thuis, niet mee of open).</li>
+   <li>Wat je zelf aantikt of invult gaat altijd voor. Automatische bolletjes zijn lichter met een stippelrand.</li>
+  </ul>
+ </details>
+ <details><summary>Als er iets misgaat</summary>
+  <ul>
+   <li><b>"De agenda kon niet worden gelezen"</b>: kijk in Cloudflare of de worker er nog staat en of ICS_URL en SLEUTEL zijn ingevuld.</li>
+   <li><b>Sleutel uitgelekt</b>: verander SLEUTEL in Cloudflare en zet het nieuwe adres in Gezin bewerken.</li>
+   <li><b>iCloud-link uitgelekt</b>: zet het delen van de agenda in de Agenda-app uit en weer aan, en zet de nieuwe link (met https:// in plaats van webcal://) in ICS_URL.</li>
+   <li><b>Gezinslink uitgelekt</b>: vraag Claude om de gegevens naar een nieuwe gezinscode te verhuizen en deel daarna de nieuwe link.</li>
+  </ul>
+ </details>
+ <p style="margin-top:10px;font-size:13px">Versie <span id="infoVer"></span></p>
+ <div class="row stick"><button class="btn pri" id="infoClose" type="button" autofocus>Sluiten</button></div>
 </dialog>
 
 <dialog id="dlgShare">
@@ -491,12 +549,14 @@ $('#flist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');
 const link=()=>location.origin+location.pathname+'?g='+code;
 $('#shareBtn').onclick=()=>{$('#shareLink').textContent=link();$('#copyBtn').textContent='Kopiëren';$('#dlgShare').showModal()};
 $('#shareClose').onclick=()=>$('#dlgShare').close();
+$('#infoBtn').onclick=e=>{e.stopPropagation();$('#infoVer').textContent=APP_VERSION;$('#dlgInfo').showModal();document.activeElement&&document.activeElement.blur();$('#dlgInfo').scrollTop=0};
+$('#infoClose').onclick=()=>$('#dlgInfo').close();
 $('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('#copyBtn').textContent='Gekopieerd'}catch(e){$('#copyBtn').textContent='Selecteer en kopieer de link'}};
 $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-29s';
+const APP_VERSION='2026-11-30a';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
