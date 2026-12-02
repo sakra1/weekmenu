@@ -15,6 +15,18 @@
  *   HELE_DAG_WOORDEN  (optie)   woorden waardoor een hele-dag-afspraak telt als "niet mee",
  *                               gescheiden door komma's. Leeg = hele-dag-afspraken tellen nooit.
  *
+ *   VAPID             (geheim)  sleutels voor meldingen bij nieuwe berichten, als "publiek.prive".
+ *                               Maak ze door eenmalig /push/nieuwe-sleutels?k=SLEUTEL te openen.
+ *   VAPID_SUB         (optie)   contactadres voor de meldingdiensten (mailto: of https:)
+ *   FIREBASE_PROJECT  (optie)   Firebase-project met de gezinsgegevens, standaard weekmenu-814a6
+ *
+ * Meldingen (web push):
+ *   GET  /push/publiek?k=SLEUTEL          -> {"publiek":"..."} (de app abonneert zich daarmee)
+ *   POST /push/stuur?k=SLEUTEL            body {"g":gezinscode,"m":afzender-id,"naam":"Sam","tekst":"..."}
+ *        stuurt een melding naar alle telefoons in gezin/{g}.push, behalve die van de afzender.
+ *        Met "alleen":id gaat hij alleen naar die ene telefoon (testmelding).
+ *   GET  /push/nieuwe-sleutels?k=SLEUTEL  maakt een nieuw sleutelpaar voor VAPID
+ *
  * Aanroep door de app:
  *   GET /?k=SLEUTEL&van=2026-11-27&dagen=14&wie=id1:Sam|samm,id2:Kim|mama
  * Antwoord:
@@ -29,15 +41,18 @@ export default {
   async fetch(req, env, ctx) {
     const cors = {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET',
+      'Access-Control-Allow-Methods': 'GET, POST',
+      'Access-Control-Allow-Headers': 'Content-Type',
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store'
     };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const u = new URL(req.url);
     const out = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: cors });
-    if (!env.SLEUTEL || !env.ICS_URL) return out({ fout: 'Worker is nog niet ingesteld (ICS_URL en SLEUTEL).' }, 500);
+    if (!env.SLEUTEL) return out({ fout: 'Worker is nog niet ingesteld (SLEUTEL).' }, 500);
     if (u.searchParams.get('k') !== env.SLEUTEL) return out({ fout: 'Geen toegang.' }, 403);
+    if (u.pathname.startsWith('/push/')) return push(req, u, env, out);
+    if (!env.ICS_URL) return out({ fout: 'Worker is nog niet ingesteld (ICS_URL).' }, 500);
 
     const van = u.searchParams.get('van') || '';
     const dagen = Math.min(Math.max(parseInt(u.searchParams.get('dagen') || '14', 10) || 14, 1), 62);
@@ -388,3 +403,170 @@ function* herhaal(r, s, grens) {
 function naarBron(utc, tz) { return geldigeTz(tz) ? wandklok(utc, tz) : utc; }
 
 export { aanwezigheid, parseIcs, uitklappen };
+
+/* ---------- meldingen bij nieuwe berichten (web push) ----------
+   De telefoons melden zich aan in de app; hun aanmelding staat in Firestore bij het gezin
+   (veld "push"). Stuurt iemand een bericht, dan vraagt de app deze Worker om de andere
+   telefoons een melding te sturen. De berichttekst gaat versleuteld naar de meldingdienst
+   van Apple, Google of Mozilla; alleen de telefoon zelf kan hem lezen. */
+
+const FS_PROJECT = 'weekmenu-814a6';
+// alleen naar de echte meldingdiensten sturen, niet naar willekeurige adressen
+const PUSH_HOSTS = ['googleapis.com', 'push.apple.com', 'mozilla.com', 'mozaws.net', 'notify.windows.com'];
+const ID_RE = /^[a-z][a-z0-9]{5,40}$/;
+
+async function push(req, u, env, out) {
+  const pad = u.pathname.replace(/\/+$/, '');
+  if (pad === '/push/nieuwe-sleutels') {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const pub = b64u(await crypto.subtle.exportKey('raw', kp.publicKey));
+    const d = (await crypto.subtle.exportKey('jwk', kp.privateKey)).d;
+    return new Response(
+      'Nieuwe sleutels voor meldingen. Kopieer de hele regel hieronder (één lange regel, met de punt erin)\n' +
+      'en zet hem in Cloudflare als geheime instelling (Secret) met de naam VAPID.\n\n' +
+      pub + '.' + d + '\n\n' +
+      'Let op: elke keer dat je deze pagina opent, krijg je nieuwe sleutels. Verander je VAPID later,\n' +
+      'dan moet iedereen in de app de meldingen opnieuw aanzetten.\n',
+      { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  }
+  let v;
+  try { v = await vapidSleutel(env.VAPID); } catch (e) { v = null; }
+  if (!v) return out({ fout: 'Meldingen zijn nog niet ingesteld (VAPID ontbreekt of klopt niet).' }, 500);
+  if (pad === '/push/publiek') return out({ publiek: v.publiek });
+  if (pad !== '/push/stuur' || req.method !== 'POST') return out({ fout: 'Onbekend adres.' }, 404);
+
+  let b;
+  try { b = JSON.parse(await req.text()); } catch (e) { return out({ fout: 'Ongeldig verzoek.' }, 400); }
+  const g = String(b && b.g || '');
+  if (!/^[a-z0-9]{24,64}$/.test(g)) return out({ fout: 'Ongeldige gezinscode.' }, 400);
+  const alleen = b.alleen ? String(b.alleen) : '';
+  const afzender = String(b.m || '');
+  const bericht = JSON.stringify({
+    titel: String(b.naam || 'Iemand').slice(0, 40),
+    tekst: String(b.tekst || '').slice(0, 300),
+    test: !!alleen
+  });
+
+  const docUrl = 'https://firestore.googleapis.com/v1/projects/' + (env.FIREBASE_PROJECT || FS_PROJECT) +
+    '/databases/(default)/documents/gezin/' + g;
+  const r = await fetch(docUrl + '?mask.fieldPaths=push');
+  if (!r.ok) return out({ fout: 'Gezin niet gevonden.' }, 502);
+  const lijst = ((((await r.json()).fields || {}).push || {}).mapValue || {}).fields || {};
+
+  let verstuurd = 0;
+  const weg = [];
+  await Promise.all(Object.entries(lijst).map(async ([id, val]) => {
+    if (!ID_RE.test(id)) return;
+    const f = (val.mapValue || {}).fields || {};
+    const s = k => (f[k] && f[k].stringValue) || '';
+    if (alleen ? id !== alleen : (afzender && s('m') === afzender)) return;
+    const sub = { endpoint: s('e'), p256dh: s('p'), auth: s('a') };
+    if (!pushAdresOk(sub.endpoint) || !sub.p256dh || !sub.auth) return;
+    try {
+      const st = await stuurPush(sub, bericht, v, env);
+      if (st === 404 || st === 410) weg.push(id);      // telefoon heeft zich afgemeld
+      else if (st >= 200 && st < 300) verstuurd++;
+      else console.log('push', st, new URL(sub.endpoint).host);
+    } catch (e) { console.log('push fout', String(e)); }
+  }));
+
+  // afgemelde telefoons uit de lijst halen
+  if (weg.length) {
+    const mask = weg.map(id => 'updateMask.fieldPaths=' + encodeURIComponent('push.' + id)).join('&');
+    await fetch(docUrl + '?' + mask + '&currentDocument.exists=true', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}'
+    }).catch(() => {});
+  }
+  return out({ verstuurd, weg: weg.length });
+}
+
+function pushAdresOk(e) {
+  try {
+    const h = new URL(e);
+    return h.protocol === 'https:' && PUSH_HOSTS.some(p => h.hostname === p || h.hostname.endsWith('.' + p));
+  } catch (x) { return false; }
+}
+
+async function stuurPush(sub, tekst, v, env) {
+  const body = await versleutel(sub, new TextEncoder().encode(tekst));
+  const jwt = await vapidJwt(new URL(sub.endpoint).origin, v, env.VAPID_SUB || 'mailto:weekmenu@users.noreply.github.com');
+  const r = await fetch(sub.endpoint, {
+    method: 'POST',
+    headers: {
+      Authorization: 'vapid t=' + jwt + ', k=' + v.publiek,
+      TTL: '86400',
+      Urgency: 'high',
+      'Content-Encoding': 'aes128gcm',
+      'Content-Type': 'application/octet-stream'
+    },
+    body
+  });
+  return r.status;
+}
+
+// VAPID = "publiek.prive" (base64url): publiek = 65 bytes (04|x|y), prive = d
+async function vapidSleutel(waarde) {
+  const [publiek, d] = String(waarde || '').trim().split('.');
+  const pub = b64uDec(publiek || '');
+  if (pub.length !== 65 || pub[0] !== 4 || !d) return null;
+  const key = await crypto.subtle.importKey('jwk',
+    { kty: 'EC', crv: 'P-256', x: b64u(pub.slice(1, 33)), y: b64u(pub.slice(33, 65)), d, ext: true },
+    { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  return { publiek, key };
+}
+
+async function vapidJwt(aud, v, sub) {
+  const enc = o => b64u(new TextEncoder().encode(JSON.stringify(o)));
+  const data = enc({ typ: 'JWT', alg: 'ES256' }) + '.' +
+    enc({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub });
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, v.key, new TextEncoder().encode(data));
+  return data + '.' + b64u(sig);
+}
+
+// Versleuteling volgens RFC 8291 (aes128gcm), met alleen WebCrypto.
+async function versleutel(sub, data) {
+  const uaPub = b64uDec(sub.p256dh), auth = b64uDec(sub.auth);
+  const as = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', as.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', uaPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, as.privateKey, 256));
+  const te = s => new TextEncoder().encode(s);
+  const ikm = await hkdf(auth, ecdh, plak(te('WebPush: info\0'), uaPub, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, te('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await hkdf(salt, ikm, te('Content-Encoding: nonce\0'), 12);
+  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, plak(data, new Uint8Array([2]))));
+  const kop = new Uint8Array(21);
+  kop.set(salt);
+  new DataView(kop.buffer).setUint32(16, 4096);
+  kop[20] = 65;
+  return plak(kop, asPub, ct);
+}
+
+async function hkdf(salt, ikm, info, len) {
+  const k = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, k, len * 8));
+}
+
+function plak(...delen) {
+  const r = new Uint8Array(delen.reduce((n, d) => n + d.length, 0));
+  let i = 0;
+  for (const d of delen) { r.set(d, i); i += d.length; }
+  return r;
+}
+
+function b64u(buf) {
+  const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  let s = '';
+  for (const x of b) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64uDec(s) {
+  const t = String(s).replace(/-/g, '+').replace(/_/g, '/');
+  try {
+    const bin = atob(t + '==='.slice((t.length + 3) % 4));
+    return Uint8Array.from(bin, c => c.charCodeAt(0));
+  } catch (e) { return new Uint8Array(0); }
+}

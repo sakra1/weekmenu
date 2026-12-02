@@ -1,4 +1,4 @@
-# Agendakoppeling (Cloudflare Worker)
+# Agendakoppeling en meldingen (Cloudflare Worker)
 
 De app kan de iCloud-gezinsagenda niet zelf lezen (de browser blokkeert dat). Deze kleine
 Worker doet dat wel en geeft de app alleen terug wie per dag **later** komt of **niet mee-eet**.
@@ -72,3 +72,45 @@ geeft bijvoorbeeld `{"2026-11-30":{"a":"laat"}}`.
 - De Worker bewaart de agenda maximaal 2 minuten in de Cloudflare-cache; wijzigingen in de agenda
   zijn dus binnen een paar minuten zichtbaar. Het gratis abonnement (100.000 aanvragen per dag)
   is ruim voldoende.
+
+## Meldingen bij nieuwe berichten
+
+Dezelfde Worker stuurt een melding naar de telefoons van de andere gezinsleden als iemand een
+bericht plaatst in de app, ook als de telefoon op slot ligt. Er is geen betaalmethode voor nodig:
+het gratis abonnement van Cloudflare is genoeg, en Firebase blijft op het gratis Spark-abonnement.
+
+### Instellen (eenmalig, ongeveer 5 minuten)
+
+1. **Worker bijwerken.** Ga naar <https://dash.cloudflare.com> → **Workers & Pages** →
+   `weekmenu-agenda` → **Edit code**. Haal alles weg, plak de nieuwe inhoud van
+   [`worker.js`](worker.js) erin en klik **Deploy**.
+2. **Sleutels maken.** Open in je browser (met je eigen adres en sleutel, net als bij de agenda):
+   `https://weekmenu-agenda.jouwnaam.workers.dev/push/nieuwe-sleutels?k=JOUWSLEUTEL`
+   Je ziet een tekst met één lange regel met een punt erin. Kopieer die hele regel.
+   (Elke keer dat je deze pagina opent, krijg je andere sleutels. Dat is niet erg zolang je er
+   maar één in Cloudflare zet.)
+3. **Sleutel opslaan.** Ga in Cloudflare naar de Worker → **Settings** → **Variables and
+   Secrets** → **Add**: type **Secret**, naam `VAPID`, waarde: de regel uit stap 2. Klik
+   **Deploy**.
+4. **Per telefoon aanzetten.** Open de app, tik op 💬, kies wie je bent en tik op
+   **🔔 Meldingen aan**. Sta de meldingen toe. Binnen een paar seconden komt er een testmelding.
+   - **iPhone**: dit werkt alleen als de app op het beginscherm staat (in Safari: Deel-knop →
+     Zet op beginscherm) en je hem van daar opent, vanaf iOS 16.4. Staat de app al op het
+     beginscherm maar zie je de knop niet, verwijder hem dan en zet hem er opnieuw op (open
+     daarvoor eerst de gezinslink in Safari).
+   - **Android**: werkt in Chrome, ook zonder beginscherm.
+
+Er hoeft niets te veranderen in de Firebase-regels: de aanmeldingen staan in het gezinsdocument
+(veld `push`).
+
+### Goed om te weten
+
+- De melding toont de naam van de afzender en de tekst van het bericht. Die gaat versleuteld via
+  de meldingdienst van Apple of Google; alleen de telefoon kan hem lezen.
+- Hoe de melding klinkt of trilt, bepaalt de telefoon (instellingen → Meldingen). Bij Focus of
+  Niet storen komt hij stil binnen.
+- Je eigen berichten geven geen melding op je eigen telefoon. Dat hangt af van wie je in de app
+  hebt gekozen bij "Wie ben jij?".
+- Telefoons die de meldingen hebben uitgezet of de app hebben verwijderd, haalt de Worker
+  vanzelf uit de lijst.
+- Verander je `VAPID` later, dan moet iedereen de meldingen in de app uit- en weer aanzetten.

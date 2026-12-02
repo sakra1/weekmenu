@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Weekmenu">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="manifest" href="manifest.json">
 <title>Weekmenu</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
@@ -108,6 +109,9 @@ body{overscroll-behavior:none}
 .send select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;padding:0 6px;max-width:110px}
 .send .in{min-height:44px}
 @media(max-width:420px){.send{grid-template-columns:minmax(0,1fr) auto}.send select{grid-column:1/-1;max-width:none}}
+.push{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.push p{margin:0;font-size:13px;color:var(--mute);flex:1 1 180px}
+.push .btn{min-height:38px;padding:0 12px;font-size:14px}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
 .btn.pri{background:var(--tom);color:#fff;border-color:var(--tom)}
 .btn.warn{background:var(--tom);border-color:var(--tom);color:#fff}
@@ -179,6 +183,11 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
    <input class="in" id="msgIn" maxlength="300" autocomplete="off" placeholder="Bericht, bijv. ik ben om 19:00 thuis" aria-label="Bericht">
    <button class="btn pri" type="submit">Stuur</button>
   </form>
+  <div class="push" id="pushRow" hidden>
+   <p id="pushNote"></p>
+   <button class="btn" id="pushTest" type="button" hidden>Test</button>
+   <button class="btn" id="pushBtn" type="button" hidden>🔔 Meldingen aan</button>
+  </div>
  </section>
  <div class="row stick"><button class="btn pri" id="chatClose" type="button" autofocus>Sluiten</button></div>
 </dialog>
@@ -230,7 +239,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
    <li><b>GitHub</b> bewaart de app zelf (één bestand, index.html) en zet hem online via GitHub Pages.</li>
    <li><b>Firebase</b> (van Google) bewaart wat jullie invullen: menu, wie er mee-eet, berichten en de gezinsinstellingen.</li>
    <li><b>iCloud</b>: de gedeelde gezinsagenda, met een deellink.</li>
-   <li><b>Cloudflare</b> draait een klein programmaatje (de "worker") dat de agenda leest en de app alleen vertelt wie later komt of niet mee-eet.</li>
+   <li><b>Cloudflare</b> draait een klein programmaatje (de "worker") dat de agenda leest en de app alleen vertelt wie later komt of niet mee-eet. Dezelfde worker verstuurt ook de meldingen bij nieuwe berichten.</li>
   </ul>
  </details>
  <details><summary>GitHub: de app zelf</summary>
@@ -251,6 +260,16 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
    <li>Kopieer alles uit agenda-worker/worker.js op GitHub (knop "Raw" of het kopieer-icoon), plak het eroverheen en klik Deploy.</li>
   </ol>
   <p>De geheime instellingen blijven gewoon staan.</p>
+ </details>
+ <details><summary>Meldingen bij nieuwe berichten</summary>
+  <p>Stuurt iemand een bericht, dan krijgen de anderen een melding op hun telefoon, ook als die op slot ligt (met geluid of trilling zoals je telefoon dat voor meldingen heeft ingesteld). Je eigen berichten geven geen melding.</p>
+  <ul>
+   <li><b>Aanzetten</b>, per telefoon: open Berichten (💬), kies wie je bent en tik op 🔔 Meldingen aan. Sta de meldingen toe. Je krijgt meteen een testmelding.</li>
+   <li><b>iPhone</b>: werkt alleen als de app op het beginscherm staat (Deel-knop → Zet op beginscherm) en je hem daarvandaan opent, vanaf iOS 16.4. Zie je de knop niet, verwijder de app dan van het beginscherm en zet hem er opnieuw op.</li>
+   <li><b>Android</b>: werkt gewoon in Chrome, en ook vanaf het beginscherm.</li>
+   <li>Komt er niets: kijk in de instellingen van de telefoon bij Meldingen of Weekmenu (of de browser) meldingen mag tonen, en of Focus of Niet storen aan staat.</li>
+  </ul>
+  <p>Hoe het werkt: de telefoon meldt zich aan bij de meldingdienst van Apple of Google; die aanmelding staat bij jullie gezinscode in Firebase. Na een bericht vraagt de app de worker bij Cloudflare om de anderen een melding te sturen. De berichttekst gaat versleuteld; alleen de telefoon kan hem lezen. De sleutel daarvoor staat als geheime instelling VAPID in Cloudflare.</p>
  </details>
  <details><summary>Hoe de agenda wordt gelezen</summary>
   <ul>
@@ -348,6 +367,7 @@ async function firebaseApi(cfg,code){
   setAtt(k,d,m,s){merge(wref(k),{att:{[d+'_'+m]:s||F.deleteField()}})},
   saveMember(id,v){merge(fam,{members:{[id]:v}})},
   delMember(id){merge(fam,{members:{[id]:F.deleteField()}})},
+  setPush(id,v){return F.setDoc(fam,{push:{[id]:v||F.deleteField()}},{merge:true})},
   watchMsgs(cb){const col=F.collection(db,'gezin',code,'berichten');const cut=Date.now()-WEEK_MS;F.getDocs(F.query(col,F.where('t','<',cut),F.limit(50))).then(o=>o.docs.forEach(d=>F.deleteDoc(d.ref).catch(()=>{}))).catch(()=>{});F.onSnapshot(F.query(col,F.where('t','>',cut),F.orderBy('t','desc'),F.limit(30)),s=>{cnote('');cb(s.docs.map(d=>d.data()))},e=>{console.error(e);cnote(e&&e.code==='permission-denied'?'Berichten staan nog niet aan: de Firebase-regels moeten nog worden bijgewerkt.':'Berichten konden niet worden geladen.')})},
   send(m,tekst){return F.addDoc(F.collection(db,'gezin',code,'berichten'),{m,tekst,t:Date.now()}).then(()=>true,e=>{console.error(e);cnote(e&&e.code==='permission-denied'?'Versturen mag nog niet: de Firebase-regels moeten nog worden bijgewerkt.':'Versturen lukte niet. Controleer je verbinding.');return false})}
  };
@@ -533,11 +553,13 @@ function renderMe(){
  sel.innerHTML='<option value="">Wie ben jij?</option>'+members.map(m=>`<option value="${esc(m.id)}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('');
  renderMsgs();
 }
-$('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('weekmenu-ik',me)}catch(x){}render()});
+$('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('weekmenu-ik',me)}catch(x){}render();syncPush()});
 $('#more').onclick=()=>{showAll=!showAll;renderMsgs()};
 async function sendMsg(tekst){
  if(!me||!members.some(m=>m.id===me)){cnote('Kies eerst wie je bent.');$('#me').focus();return false}
- cnote('');return api.send(me,tekst);
+ cnote('');const ok=await api.send(me,tekst);
+ if(ok)pushStuur({tekst});
+ return ok;
 }
 $('#sendf').addEventListener('submit',async e=>{e.preventDefault();const v=$('#msgIn').value.trim();if(!v)return;if(await sendMsg(v))$('#msgIn').value=''});
 
@@ -555,8 +577,79 @@ $('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(link());
 $('#newCode').onclick=()=>{location.href=location.pathname+'?g='+makeCode()};
 addEventListener('hashchange',()=>{const c=readCode();if(c&&c!==code)location.reload()});
 
+/* ---------- meldingen bij nieuwe berichten (web push) ----------
+   De telefoon meldt zich aan bij de meldingdienst (Apple/Google) en zet die aanmelding in
+   Firestore bij het gezin (veld push). Na het versturen van een bericht vraagt de app de
+   worker bij Cloudflare (hetzelfde adres als de agendakoppeling) de anderen een melding te sturen. */
+const pushKan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIos=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let pushId='',pushSub=null,pushDoc={},pushChecked=false,pushBusy=false;
+try{pushId=localStorage.getItem('weekmenu-push')||''}catch(e){}
+const swReg=('serviceWorker' in navigator)&&FIREBASE_CONFIG?navigator.serviceWorker.register('sw.js').catch(e=>{console.error(e);return null}):Promise.resolve(null);
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open-chat'&&!$('#dlgChat').open)$('#chatBtn').click()});
+function pushUrl(pad){if(!agendaUrl)return '';try{const u=new URL(agendaUrl);u.pathname=pad;return u.href}catch(e){return ''}}
+const b64uDec=s=>{const t=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(t+'==='.slice((t.length+3)%4)),c=>c.charCodeAt(0))};
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const pushAan=()=>!!(pushSub&&pushId);
+function renderPush(msg){
+ const row=$('#pushRow'),b=$('#pushBtn'),t=$('#pushTest'),n=$('#pushNote');
+ row.hidden=!FIREBASE_CONFIG||!agendaUrl;if(row.hidden)return;
+ const kan=pushKan();b.hidden=!kan;t.hidden=!kan||!pushAan();b.disabled=t.disabled=pushBusy;
+ b.textContent=pushAan()?'🔕 Meldingen uit':'🔔 Meldingen aan';
+ if(msg){n.textContent=msg;return}
+ if(!kan)n.textContent=isIos&&!navigator.standalone?'Meldingen op de iPhone: zet de app op je beginscherm (Deel-knop → Zet op beginscherm) en open hem daarvandaan.':isIos?'Meldingen werken vanaf iOS 16.4. Werk de iPhone bij, of verwijder de app van het beginscherm en zet hem er opnieuw op.':'Deze browser kan geen meldingen ontvangen.';
+ else if(Notification.permission==='denied')n.textContent='Meldingen zijn geblokkeerd. Zet ze aan in de instellingen van je telefoon (bij Weekmenu of bij je browser).';
+ else n.textContent=pushAan()?'Deze telefoon krijgt een melding als iemand anders een bericht stuurt.':'Krijg een melding op deze telefoon als iemand anders een bericht stuurt.';
+}
+function pushStuur(x){
+ const u=pushUrl('/push/stuur');if(!u||!FIREBASE_CONFIG)return Promise.resolve(null);
+ return fetch(u,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({g:code,m:me,naam:nameOf(me),...x})}).then(r=>r.json()).catch(()=>null);
+}
+async function savePush(){
+ const k=pushSub.toJSON().keys||{};
+ await api.setPush(pushId,{m:me,e:pushSub.endpoint,p:k.p256dh,a:k.auth,t:Date.now()});
+}
+// houd de aanmelding in Firestore gelijk aan deze telefoon (andere naam gekozen, of door de worker opgeruimd)
+function syncPush(){
+ if(!pushChecked||!api||!api.setPush||!pushId)return;
+ const d=pushDoc[pushId];
+ if(pushSub&&me&&(!d||d.m!==me||d.e!==pushSub.endpoint))savePush().catch(e=>console.error(e));
+ else if(!pushSub&&d)api.setPush(pushId,null).catch(()=>{});
+}
+async function pushInschakelen(){
+ if(!me||!members.some(m=>m.id===me)){cnote('Kies eerst wie je bent.');$('#me').focus();return}
+ // toestemming eerst vragen, direct na het tikken (anders weigert de iPhone)
+ const perm=await Notification.requestPermission();
+ if(perm!=='granted'){renderPush();return}
+ pushBusy=true;renderPush('Bezig met aanzetten…');
+ try{
+  const reg=(await swReg)||await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  let j=null;try{j=await fetch(pushUrl('/push/publiek'),{cache:'no-store'}).then(r=>r.json())}catch(e){}
+  if(!j||!j.publiek)throw new Error(j&&/VAPID/.test(j.fout||'')?'De meldingen zijn bij Cloudflare nog niet ingesteld (VAPID ontbreekt).':'De worker bij Cloudflare moet eerst worden bijgewerkt (zie Hoe werkt de app?).');
+  let sub=await reg.pushManager.getSubscription();
+  const oud=sub&&sub.options&&sub.options.applicationServerKey;
+  if(sub&&oud&&b64u(oud)!==j.publiek){await sub.unsubscribe().catch(()=>{});sub=null}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uDec(j.publiek)});
+  pushSub=sub;
+  if(!pushId){pushId='p'+makeCode().slice(0,16);try{localStorage.setItem('weekmenu-push',pushId)}catch(e){}}
+  await savePush();
+  pushBusy=false;renderPush('Meldingen staan aan. Je krijgt zo een testmelding.');
+  setTimeout(()=>pushStuur({naam:'Weekmenu',tekst:'Meldingen staan aan op deze telefoon.',alleen:pushId}),1200);
+ }catch(e){console.error(e);pushBusy=false;renderPush(e&&/worker|Cloudflare/.test(e.message)?e.message:'Aanzetten lukte niet. Probeer het later nog eens.')}
+}
+async function pushUitschakelen(){
+ pushBusy=true;renderPush();
+ const id=pushId,sub=pushSub;pushSub=null;pushId='';try{localStorage.removeItem('weekmenu-push')}catch(e){}
+ try{if(sub)await sub.unsubscribe()}catch(e){}
+ try{if(id)await api.setPush(id,null)}catch(e){}
+ pushBusy=false;renderPush('Meldingen staan uit op deze telefoon.');
+}
+$('#pushBtn').onclick=()=>pushAan()?pushUitschakelen():pushInschakelen();
+$('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');const r=await pushStuur({naam:'Weekmenu',tekst:'Dit is een testmelding.',alleen:pushId});renderPush(r&&r.verstuurd?'Testmelding verstuurd. Zie je niets? Kijk bij de meldingen-instellingen van je telefoon.':'De testmelding lukte niet. Zet de meldingen uit en weer aan.')};
+swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
+
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-11-30a';
+const APP_VERSION='2026-12-02a';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
@@ -588,6 +681,7 @@ document.addEventListener('focusin',e=>{const d=e.target.closest&&e.target.close
 document.addEventListener('close',e=>{const d=e.target;if(d&&d.tagName==='DIALOG')d.style.margin=d.style.top=d.style.bottom=d.style.maxHeight=''},true);
 
 /* ---------- start ---------- */
+const openChat=new URLSearchParams(location.search).has('chat');
 code=readCode();
 if(!code&&FIREBASE_CONFIG){$('#gate').hidden=false}
 else{
@@ -595,9 +689,10 @@ else{
  try{api=FIREBASE_CONFIG?await firebaseApi(FIREBASE_CONFIG,code):localApi()}
  catch(e){console.error(e);api=localApi();note('Kan de gedeelde lijst niet laden. Wat je nu invult blijft alleen op dit apparaat.')}
  if(!FIREBASE_CONFIG)note('Proefmodus: nog niet gekoppeld aan de gedeelde opslag. Gegevens blijven op dit apparaat.');
- api.watchMembers((list,doc)=>{members=list.filter(m=>typeof m.name==='string').sort((a,b)=>(a.order||0)-(b.order||0));agendaUrl=doc&&typeof doc.agendaUrl==='string'?doc.agendaUrl:'';etenstijd=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijd||'')?doc.etenstijd:'18:00';etenstijdTot=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijdTot||'')?doc.etenstijdTot:'';render();loadCal()});
+ api.watchMembers((list,doc)=>{members=list.filter(m=>typeof m.name==='string').sort((a,b)=>(a.order||0)-(b.order||0));agendaUrl=doc&&typeof doc.agendaUrl==='string'?doc.agendaUrl:'';pushDoc=doc&&doc.push&&typeof doc.push==='object'?doc.push:{};syncPush();renderPush();etenstijd=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijd||'')?doc.etenstijd:'18:00';etenstijdTot=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijdTot||'')?doc.etenstijdTot:'';render();loadCal()});
  openWeek();
  api.watchMsgs(list=>{msgs=list;renderMsgs();scheduleSeen()});
+ if(openChat)setTimeout(()=>{if(!$('#dlgChat').open)$('#chatBtn').click()},300);
 }
 </script>
 </body>
