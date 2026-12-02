@@ -7,3 +7,4 @@ Weekmenu voor het gezin (vrijdag t/m donderdag): per dag het gerecht, en per gez
 - `firestore.rules` bevat de beveiligingsregels voor Firestore (plakken in de Firebase-console onder Firestore → Rules).
 - Staat `FIREBASE_CONFIG` in `index.html` op `null`, dan draait de app in proefmodus (alleen op dit apparaat).
 - Optioneel: de gezinsagenda (iCloud) vult automatisch in wie later komt of niet mee-eet. Zie [`agenda-worker/README.md`](agenda-worker/README.md) voor het instellen van de kleine koppeling bij Cloudflare.
+- Meldingen bij nieuwe berichten (ook bij een vergrendelde telefoon) gaan via dezelfde Cloudflare Worker. Zie het stuk "Meldingen bij nieuwe berichten" in [`agenda-worker/README.md`](agenda-worker/README.md).
