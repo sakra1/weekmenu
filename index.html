@@ -107,7 +107,7 @@ body{overscroll-behavior:none}
 .cnote{font-size:13px;color:var(--tom);margin:6px 0 0}.cnote:empty{display:none}
 .send{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}
 .send .in{min-height:44px}
-.btn.set{aspect-ratio:1;padding:0;margin-left:auto;border-radius:50%;font-size:20px;line-height:1;color:var(--mute)}
+.btn.set{aspect-ratio:1;padding:0 0 2px;margin-left:auto;border-radius:50%;font-size:30px;line-height:1;color:var(--mute)}
 .btn.set+.btn.info{margin-left:0}
 #dlgSet select.in{appearance:auto}
 #dlgSet .row.stick{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:10px 20px 14px;background:var(--bg);border-top:1px solid var(--line)}
@@ -698,7 +698,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-08a';
+const APP_VERSION='2026-12-08b';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
