@@ -105,13 +105,16 @@ body{overscroll-behavior:none}
 .msgs time{color:var(--mute);font-size:12px;margin-left:6px;white-space:nowrap}
 .msgs .empty{color:var(--mute);font-size:14px}
 .cnote{font-size:13px;color:var(--tom);margin:6px 0 0}.cnote:empty{display:none}
-.send{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;margin-top:10px}
-.send select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;padding:0 6px;max-width:110px}
+.send{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}
 .send .in{min-height:44px}
-@media(max-width:420px){.send{grid-template-columns:minmax(0,1fr) auto}.send select{grid-column:1/-1;max-width:none}}
-.push{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
-.push p{margin:0;font-size:13px;color:var(--mute);flex:1 1 180px}
-.push .btn{min-height:38px;padding:0 12px;font-size:14px}
+.btn.set{aspect-ratio:1;padding:0;margin-left:auto;border-radius:50%;font-size:20px;line-height:1;color:var(--mute)}
+.btn.set+.btn.info{margin-left:0}
+#dlgSet select.in{appearance:auto}
+#dlgSet .row.stick{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:10px 20px 14px;background:var(--bg);border-top:1px solid var(--line)}
+.push p{margin:4px 0 10px;font-size:14px;color:var(--mute)}
+.push .btns{display:flex;flex-wrap:wrap;gap:8px}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--tom)}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
 .btn.pri{background:var(--tom);color:#fff;border-color:var(--tom)}
 .btn.warn{background:var(--tom);border-color:var(--tom);color:#fff}
@@ -163,6 +166,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  <div class="acts">
   <button class="btn" id="famBtn">Gezin bewerken</button>
   <button class="btn" id="shareBtn">Link delen</button>
+  <button class="btn set" id="setBtn" type="button" aria-label="Instellingen" title="Instellingen">⚙︎</button>
   <button class="btn info" id="infoBtn" type="button" aria-label="Hoe werkt de app?" title="Hoe werkt de app?">i</button>
  </div>
 </div>
@@ -179,15 +183,9 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <ol class="msgs" id="msgs"><li class="empty">Nog geen berichten.</li></ol>
   <p class="cnote" id="cnote"></p>
   <form class="send" id="sendf">
-   <select id="me" aria-label="Wie ben jij?"></select>
    <input class="in" id="msgIn" maxlength="300" autocomplete="off" placeholder="Bericht, bijv. ik ben om 19:00 thuis" aria-label="Bericht">
    <button class="btn pri" type="submit">Stuur</button>
   </form>
-  <div class="push" id="pushRow" hidden>
-   <p id="pushNote"></p>
-   <button class="btn" id="pushTest" type="button" hidden>Test</button>
-   <button class="btn" id="pushBtn" type="button" hidden>🔔 Meldingen aan</button>
-  </div>
  </section>
  <div class="row stick"><button class="btn pri" id="chatClose" type="button" autofocus>Sluiten</button></div>
 </dialog>
@@ -216,6 +214,20 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  <p class="cnote" id="agNote"></p>
  <div id="alist"></div>
  <div class="row stick"><button class="btn pri" id="famClose">Klaar</button></div>
+</dialog>
+
+<dialog id="dlgSet">
+ <h2>Instellingen</h2>
+ <p>Deze instellingen gelden alleen voor deze telefoon.</p>
+ <label class="fl" for="me">Wie ben jij?</label>
+ <select class="in" id="me"></select>
+ <div class="push" id="pushRow" hidden>
+  <h3 class="sub">Meldingen</h3>
+  <p id="pushNote"></p>
+  <label class="chk" id="pushAanwRow" hidden><input type="checkbox" id="pushAanw"><span>Ook als iemand anders verandert wie er vandaag, morgen of overmorgen mee-eet</span></label>
+  <div class="btns"><button class="btn" id="pushBtn" type="button" hidden>🔔 Meldingen aan</button><button class="btn" id="pushTest" type="button" hidden>Testmelding</button></div>
+ </div>
+ <div class="row stick"><button class="btn pri" id="setClose" type="button">Klaar</button></div>
 </dialog>
 
 <dialog id="dlgWho">
@@ -262,9 +274,10 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <p>De geheime instellingen blijven gewoon staan.</p>
  </details>
  <details><summary>Meldingen bij nieuwe berichten</summary>
-  <p>Stuurt iemand een bericht, dan krijgen de anderen een melding op hun telefoon, ook als die op slot ligt (met geluid of trilling zoals je telefoon dat voor meldingen heeft ingesteld). Je eigen berichten geven geen melding.</p>
+  <p>Stuurt iemand een bericht (💬), dan krijgen de anderen een melding op hun telefoon, ook als die op slot ligt (met geluid of trilling zoals je telefoon dat voor meldingen heeft ingesteld). Je eigen berichten geven geen melding.</p>
   <ul>
-   <li><b>Aanzetten</b>, per telefoon: open Berichten (💬), kies wie je bent en tik op 🔔 Meldingen aan. Sta de meldingen toe. Je krijgt meteen een testmelding.</li>
+   <li><b>Aanzetten</b>, per telefoon: tik onderaan op ⚙︎ (Instellingen), kies wie je bent en tik op 🔔 Meldingen aan. Sta de meldingen toe. Je krijgt meteen een testmelding.</li>
+   <li><b>Wie er mee-eet</b>: verandert iemand anders iets voor vandaag, morgen of overmorgen, dan krijg je ook een melding (🍽️). Die komt ongeveer 20 seconden na de laatste tik, zodat je niet bij elke tik een melding krijgt. Dit kun je per telefoon uitzetten in Instellingen.</li>
    <li><b>iPhone</b>: werkt alleen als de app op het beginscherm staat (Deel-knop → Zet op beginscherm) en je hem daarvandaan opent, vanaf iOS 16.4. Zie je de knop niet, verwijder de app dan van het beginscherm en zet hem er opnieuw op.</li>
    <li><b>Android</b>: werkt gewoon in Chrome, en ook vanaf het beginscherm.</li>
    <li>Komt er niets: kijk in de instellingen van de telefoon bij Meldingen of Weekmenu (of de browser) meldingen mag tonen, en of Focus of Niet storen aan staat.</li>
@@ -503,18 +516,20 @@ for(const ev of ['gesturestart','gesturechange'])document.addEventListener(ev,e=
   g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true});
  g.addEventListener('animationend',()=>g.classList.remove('swl','swr'))}
 $('#now').onclick=()=>{week=fridayOf(new Date());openWeek()};
-function doCell(d,m){const s=NEXT[st(d,m)];if(s)att[d+'_'+m]=s;else delete att[d+'_'+m];render();api.setAtt(wk,d,m,s)}
-let pending=null;
+function doCell(d,m){const oud=eff(d,m),s=NEXT[st(d,m)];if(s)att[d+'_'+m]=s;else delete att[d+'_'+m];render();api.setAtt(wk,d,m,s);aanwGewijzigd(ymd(addDays(week,d)),m,oud,eff(d,m))}
+let pending=null,pendingMsg=false;
 function tapCell(d,m){
- if(!me||!members.some(x=>x.id===me)){pending={d,m};
-  $('#whoList').innerHTML=members.map(x=>`<button class="btn" type="button" data-who="${esc(x.id)}">${esc(x.name)}</button>`).join('');$('#dlgWho').showModal();return}
+ if(!me||!members.some(x=>x.id===me)){pending={d,m};kiesWie();return}
  if(m===me){doCell(d,m);return}
  pending={d,m};const s=NEXT[st(d,m)];
  $('#confTxt').textContent=`Je past ${nameOf(m)} aan voor ${DAYS[d].toLowerCase()}: ${s?{thuis:'thuis',laat:'later',niet:'eet niet mee'}[s]:calOf(d,m)?'wat de agenda zegt':'leeg'}.`;
  $('#dlgConf').showModal();
 }
-$('#whoList').addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(!b)return;me=b.dataset.who;try{localStorage.setItem('weekmenu-ik',me)}catch(x){}$('#dlgWho').close();render();if(pending){const p=pending;pending=null;tapCell(p.d,p.m)}});
-$('#whoCancel').onclick=()=>{pending=null;$('#dlgWho').close()};
+function kiesWie(){$('#whoList').innerHTML=members.map(x=>`<button class="btn" type="button" data-who="${esc(x.id)}">${esc(x.name)}</button>`).join('');$('#dlgWho').showModal()}
+$('#whoList').addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(!b)return;me=b.dataset.who;try{localStorage.setItem('weekmenu-ik',me)}catch(x){}$('#dlgWho').close();render();syncPush();
+ if(pending){const p=pending;pending=null;tapCell(p.d,p.m)}
+ else if(pendingMsg){pendingMsg=false;$('#sendf').requestSubmit()}});
+$('#whoCancel').onclick=()=>{pending=null;pendingMsg=false;$('#dlgWho').close()};
 $('#confOk').onclick=()=>{$('#dlgConf').close();if(pending){const p=pending;pending=null;doCell(p.d,p.m)}};
 $('#confNo').onclick=()=>{pending=null;$('#dlgConf').close()};
 $('#grid').addEventListener('click',e=>{
@@ -553,10 +568,10 @@ function renderMe(){
  sel.innerHTML='<option value="">Wie ben jij?</option>'+members.map(m=>`<option value="${esc(m.id)}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('');
  renderMsgs();
 }
-$('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('weekmenu-ik',me)}catch(x){}render();syncPush()});
+$('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('weekmenu-ik',me)}catch(x){}render();syncPush();renderPush()});
 $('#more').onclick=()=>{showAll=!showAll;renderMsgs()};
 async function sendMsg(tekst){
- if(!me||!members.some(m=>m.id===me)){cnote('Kies eerst wie je bent.');$('#me').focus();return false}
+ if(!me||!members.some(m=>m.id===me)){pendingMsg=true;kiesWie();return false}
  cnote('');const ok=await api.send(me,tekst);
  if(ok)pushStuur({tekst});
  return ok;
@@ -595,11 +610,13 @@ function renderPush(msg){
  const row=$('#pushRow'),b=$('#pushBtn'),t=$('#pushTest'),n=$('#pushNote');
  row.hidden=!FIREBASE_CONFIG||!agendaUrl;if(row.hidden)return;
  const kan=pushKan();b.hidden=!kan;t.hidden=!kan||!pushAan();b.disabled=t.disabled=pushBusy;
+ $('#pushAanwRow').hidden=!kan||!pushAan();$('#pushAanw').checked=!(pushDoc[pushId]&&pushDoc[pushId].w===false);
  b.textContent=pushAan()?'🔕 Meldingen uit':'🔔 Meldingen aan';
  if(msg){n.textContent=msg;return}
  if(!kan)n.textContent=isIos&&!navigator.standalone?'Meldingen op de iPhone: zet de app op je beginscherm (Deel-knop → Zet op beginscherm) en open hem daarvandaan.':isIos?'Meldingen werken vanaf iOS 16.4. Werk de iPhone bij, of verwijder de app van het beginscherm en zet hem er opnieuw op.':'Deze browser kan geen meldingen ontvangen.';
  else if(Notification.permission==='denied')n.textContent='Meldingen zijn geblokkeerd. Zet ze aan in de instellingen van je telefoon (bij Weekmenu of bij je browser).';
- else n.textContent=pushAan()?'Deze telefoon krijgt een melding als iemand anders een bericht stuurt.':'Krijg een melding op deze telefoon als iemand anders een bericht stuurt.';
+ else if(!me)n.textContent='Kies eerst hierboven wie je bent.';
+ else n.textContent=pushAan()?'Deze telefoon krijgt een melding als iemand anders een bericht stuurt.':'Krijg een melding op deze telefoon als iemand anders een bericht stuurt, ook als hij op slot ligt.';
 }
 function pushStuur(x){
  const u=pushUrl('/push/stuur');if(!u||!FIREBASE_CONFIG)return Promise.resolve(null);
@@ -617,7 +634,7 @@ function syncPush(){
  else if(!pushSub&&d)api.setPush(pushId,null).catch(()=>{});
 }
 async function pushInschakelen(){
- if(!me||!members.some(m=>m.id===me)){cnote('Kies eerst wie je bent.');$('#me').focus();return}
+ if(!me||!members.some(m=>m.id===me)){renderPush('Kies eerst hierboven wie je bent.');$('#me').focus();return}
  // toestemming eerst vragen, direct na het tikken (anders weigert de iPhone)
  const perm=await Notification.requestPermission();
  if(perm!=='granted'){renderPush();return}
@@ -645,11 +662,43 @@ async function pushUitschakelen(){
  pushBusy=false;renderPush('Meldingen staan uit op deze telefoon.');
 }
 $('#pushBtn').onclick=()=>pushAan()?pushUitschakelen():pushInschakelen();
+$('#pushAanw').addEventListener('change',e=>{if(pushAan())api.setPush(pushId,{w:e.target.checked}).catch(x=>console.error(x))});
+$('#setBtn').onclick=()=>{renderMe();renderPush();$('#dlgSet').showModal();document.activeElement&&document.activeElement.blur()};
+$('#setClose').onclick=()=>$('#dlgSet').close();
+
+/* melding als iemand de aanwezigheid voor vandaag, morgen of overmorgen verandert.
+   We wachten even tot er niet meer wordt getikt (thuis → later → niet mee) en sturen dan
+   alleen de eindstand, naar de telefoons die dat willen (veld w niet false), niet naar jezelf. */
+const aanwPend=new Map();let aanwTimer=null;
+function aanwGewijzigd(datum,m,oud,nieuw){
+ const k=datum+'_'+m,x=aanwPend.get(k);
+ if(x)x.nieuw=nieuw;else aanwPend.set(k,{datum,m,oud,nieuw});
+ clearTimeout(aanwTimer);aanwTimer=setTimeout(aanwFlush,20000);
+}
+function aanwFlush(){
+ clearTimeout(aanwTimer);aanwTimer=null;
+ const vandaag=ymd(new Date()),dagNaam=['vandaag','morgen','overmorgen'];
+ const lijst=[...aanwPend.values()].filter(x=>x.nieuw!==x.oud).map(x=>{
+  const n=Math.round((new Date(x.datum+'T12:00')-new Date(vandaag+'T12:00'))/864e5);
+  return n>=0&&n<=2?{...x,dag:dagNaam[n],n}:null}).filter(Boolean).sort((a,b)=>a.n-b.n);
+ aanwPend.clear();
+ if(!lijst.length||!me||!FIREBASE_CONFIG)return;
+ const zin=x=>({thuis:`eet ${x.dag} thuis`,laat:`komt ${x.dag} later`,niet:`eet ${x.dag} niet mee`}[x.nieuw]||`${x.dag}: nog open`);
+ const wie=[...new Set(lijst.map(x=>x.m))];
+ let naam,tekst;
+ if(wie.length===1){naam=nameOf(wie[0]);tekst=lijst.map(zin).join(', ');if(wie[0]!==me)tekst+=` (aangepast door ${nameOf(me)})`}
+ else{naam=nameOf(me);tekst=lijst.map(x=>nameOf(x.m)+' '+zin(x)).join('; ')}
+ tekst=tekst.charAt(0).toUpperCase()+tekst.slice(1);
+ for(const [id,v] of Object.entries(pushDoc))if(v&&v.e&&v.m!==me&&v.w!==false)pushStuur({naam,tekst:tekst.slice(0,300),alleen:id});
+}
+// app gaat dicht of naar de achtergrond: meteen versturen
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&aanwPend.size)aanwFlush()});
+addEventListener('pagehide',()=>{if(aanwPend.size)aanwFlush()});
 $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');const r=await pushStuur({naam:'Weekmenu',tekst:'Dit is een testmelding.',alleen:pushId});renderPush(r&&r.verstuurd?'Testmelding verstuurd. Zie je niets? Kijk bij de meldingen-instellingen van je telefoon.':'De testmelding lukte niet. Zet de meldingen uit en weer aan.')};
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-02a';
+const APP_VERSION='2026-12-08a';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
