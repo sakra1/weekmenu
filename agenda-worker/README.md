@@ -92,8 +92,8 @@ het gratis abonnement van Cloudflare is genoeg, en Firebase blijft op het gratis
 3. **Sleutel opslaan.** Ga in Cloudflare naar de Worker → **Settings** → **Variables and
    Secrets** → **Add**: type **Secret**, naam `VAPID`, waarde: de regel uit stap 2. Klik
    **Deploy**.
-4. **Per telefoon aanzetten.** Open de app, tik op 💬, kies wie je bent en tik op
-   **🔔 Meldingen aan**. Sta de meldingen toe. Binnen een paar seconden komt er een testmelding.
+4. **Per telefoon aanzetten.** Open de app, tik onderaan op ⚙︎ (Instellingen), kies wie je bent
+   en tik op **🔔 Meldingen aan**. Sta de meldingen toe. Binnen een paar seconden komt er een testmelding.
    - **iPhone**: dit werkt alleen als de app op het beginscherm staat (in Safari: Deel-knop →
      Zet op beginscherm) en je hem van daar opent, vanaf iOS 16.4. Staat de app al op het
      beginscherm maar zie je de knop niet, verwijder hem dan en zet hem er opnieuw op (open
@@ -102,6 +102,11 @@ het gratis abonnement van Cloudflare is genoeg, en Firebase blijft op het gratis
 
 Er hoeft niets te veranderen in de Firebase-regels: de aanmeldingen staan in het gezinsdocument
 (veld `push`).
+
+Naast berichten (💬) komt er ook een melding (🍽️) als iemand anders verandert wie er vandaag,
+morgen of overmorgen mee-eet. De app wacht daarvoor ongeveer 20 seconden na de laatste tik en
+stuurt alleen de eindstand. Per telefoon is dit uit te zetten in Instellingen. De Worker hoeft
+hiervoor niet te worden aangepast.
 
 ### Goed om te weten
 

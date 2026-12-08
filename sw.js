@@ -7,12 +7,16 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { tekst: e.data ? e.data.text() : '' }; }
-  const titel = d.titel ? '💬 ' + d.titel : 'Weekmenu';
+  // Meldingen aan één telefoon ("test" vanuit de worker) zijn de testmelding (titel Weekmenu)
+  // of een wijziging in wie er mee-eet (titel = naam). Gewone berichten gaan naar iedereen.
+  const proef = d.test && d.titel === 'Weekmenu';
+  const aanw = d.test && !proef;
+  const titel = proef ? 'Weekmenu' : d.titel ? (aanw ? '🍽️ ' : '💬 ') + d.titel : 'Weekmenu';
   e.waitUntil(self.registration.showNotification(titel, {
     body: d.tekst || 'Nieuw bericht in het weekmenu',
     icon: 'icon-180.png?v=2',
     vibrate: [200, 100, 200],
-    tag: d.test ? 'weekmenu-test' : undefined,
+    tag: proef ? 'weekmenu-test' : undefined,
     data: { chat: !d.test }
   }));
 });
