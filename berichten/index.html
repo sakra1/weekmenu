@@ -78,7 +78,7 @@ header small .sym{height:.85em;vertical-align:-.5px;margin-right:5px}
 .bar{flex:none;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:var(--bg);border-top:1px solid var(--line)}
 .kb .bar{padding-bottom:6px}
 /* tijdens het typen: kopregel weg, zodat er zoveel mogelijk ruimte is voor berichten */
-.kb header,.kb .tip{display:none}
+.kb header,.kb .tip,.kb .duel{display:none}
 .kb #list{padding-top:max(10px,env(safe-area-inset-top))}
 .antw{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:6px 6px 6px 10px;border-left:3px solid var(--acc);background:var(--card);border-radius:8px;font-size:14px}
 .antw div{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -93,6 +93,22 @@ header small .sym{height:.85em;vertical-align:-.5px;margin-right:5px}
 /* vensters */
 dialog{border:0;border-radius:20px;padding:20px;background:var(--card);color:var(--ink);width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(20,10,30,.45)}
+/* dierenvraag */
+.duel{display:flex;align-items:center;gap:8px;margin:8px 12px 0;padding:9px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));background:color-mix(in srgb,var(--acc) 10%,var(--card));font-size:14.5px;text-align:left;cursor:pointer;color:var(--ink);width:calc(100% - 24px)}
+.duel b{flex:1}.duel .nieuw{background:var(--acc);color:#fff;border-radius:10px;padding:1px 8px;font-size:12.5px;font-weight:700}
+.duel .stand{color:var(--mute);font-size:13px;white-space:nowrap}
+#dlgDuel .vraag{font-size:18px;font-weight:600;margin:6px 0 14px}
+#dlgDuel .opties{display:flex;flex-direction:column;gap:8px}
+#dlgDuel .opties button{text-align:left;padding:12px 14px;font-size:16px}
+#dlgDuel .opties button:disabled{opacity:1;color:var(--ink);cursor:default}
+#dlgDuel .dkop{display:flex;align-items:center;justify-content:space-between;gap:10px}#dlgDuel .dkop h2{margin:0}
+#dlgDuel .opties button.goed{border-color:#22c55e;background:color-mix(in srgb,#22c55e 18%,var(--card))}
+#dlgDuel .opties button.fout{border-color:#ef4444;background:color-mix(in srgb,#ef4444 14%,var(--card))}
+#dlgDuel .opties button small{display:block;color:var(--mute);font-size:12.5px;font-weight:400}
+#dlgDuel .schat{display:flex;gap:8px;align-items:center}
+#dlgDuel .uitleg{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14.5px}
+#dlgDuel .scorebord{display:flex;justify-content:center;gap:18px;margin:14px 0 4px;font-size:15px}
+#dlgDuel .scorebord div{text-align:center}#dlgDuel .scorebord b{display:block;font-size:26px}
 /* hartjesregen */
 .regen{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2147483647}
 .regen span{position:absolute;top:-60px;line-height:1;animation:val var(--d) cubic-bezier(.3,.1,.6,1) var(--w) forwards;opacity:0}
@@ -200,6 +216,7 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
   <div class="ti"><h1 id="titel">Onder ons</h1><small id="sub"></small></div>
   <button class="ib gear" id="instBtn" aria-label="Instellingen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
  </header>
+ <button class="duel" id="duelBalk" hidden></button>
  <div class="tip" id="tipThuis" hidden><div>📲 <b>Zet de app op je beginscherm</b> voor meldingen: tik onderin Safari op Deel (het vierkantje met pijl) en kies <i>Zet op beginscherm</i>. Open hem daarna vanaf het beginscherm.</div><button aria-label="Sluiten" id="tipDicht">✕</button></div>
  <div class="tip" id="tipMeld" hidden><div>🔔 Zet de meldingen aan via ⚙︎, dan zie je het meteen als er een bericht is.</div><button aria-label="Sluiten" id="tipMeldDicht">✕</button></div>
  <p class="note" id="note"></p>
@@ -234,6 +251,11 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
  <div class="snij" id="snijVak"><img id="snijImg" alt=""><svg viewBox="0 0 100 100"><defs><mask id="snijM"><rect width="100" height="100" fill="#fff"/><path transform="translate(0 4)" d="M50 90C22 70 2 53 2 30 2 14 14 2 29 2c9 0 16 5 21 12C55 7 62 2 71 2c15 0 27 12 27 28 0 23-20 40-48 60z" fill="#000"/></mask></defs><rect width="100" height="100" fill="rgba(0,0,0,.55)" mask="url(#snijM)"/><path transform="translate(0 4)" d="M50 90C22 70 2 53 2 30 2 14 14 2 29 2c9 0 16 5 21 12C55 7 62 2 71 2c15 0 27 12 27 28 0 23-20 40-48 60z" fill="none" stroke="#fff" stroke-width=".8"/></svg></div>
  <input type="range" id="snijZoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom">
  <div class="knoppen" style="justify-content:center"><button class="btn" id="snijNee">Annuleren</button><button class="btn pri" id="snijJa">Gebruiken</button></div>
+</dialog>
+
+<dialog id="dlgDuel">
+ <div class="dkop"><h2>🦉 Dierenvraag</h2><button class="btn" id="duelDicht">Sluiten</button></div>
+ <div id="duelInhoud"></div>
 </dialog>
 
 <!-- instellingen -->
@@ -306,7 +328,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11y';
+const APP_VERSION='2026-12-12b';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -371,6 +393,7 @@ async function roomVerwerk(d){
  leden=l;gel=room.gel||{};ont=room.ont||{};typt=room.typt||{};pushDoc=room.push&&typeof room.push==='object'?room.push:{};
  const w=await decOf(room.w);werker=w&&typeof w.u==='string'?w.u:'';
  const td=await decOf(room.dag);trouwdag=td&&/^\d{4}-\d{2}-\d{2}$/.test(td.d||'')?td.d:'';
+ renderDuel();
 }
 watchRoom.nr=0;
 function watchRoom(cb){
@@ -470,6 +493,72 @@ function trouwTekst(){
  return n===0?'Vandaag '+j+' jaar getrouwd! 🎉':n===1?'Morgen '+j+' jaar getrouwd':'Nog '+n+' dagen tot '+j+' jaar getrouwd';
 }
 setInterval(()=>{if(!$('#app').hidden)renderKop()},3600e3);
+/* ---------- dagelijkse dierenvraag ---------- */
+let VRAGEN=null;const duelCache=new Map();
+const vandaagStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+// sleutel: 'JJJJ-MM-DD' voor de vraag van de dag, 'JJJJ-MM-DD+1' enz. voor extra vragen
+function vraagVan(sl){if(!VRAGEN||!VRAGEN.length)return null;const [dag,x]=sl.split('+'),[y,m,d]=dag.split('-').map(Number),nr=Math.floor(Date.UTC(y,m-1,d)/864e5),n=Number(x||0),N=VRAGEN.length;return VRAGEN[(((nr*61+n*29)%N)+N)%N]}
+let duelExtra={dag:'',n:0};const MAX_EXTRA=5;
+async function duelAntw(c){if(typeof c!=='string')return null;if(!duelCache.has(c))duelCache.set(c,decOf(c));const v=await duelCache.get(c);return v&&(typeof v.a==='number'&&isFinite(v.a))?v.a:null}
+// punten: meerkeuze = 1 punt per goed antwoord; schatting = 1 punt voor wie het dichtst bij zit (alleen als jullie allebei antwoordden)
+function punten(q,ant){const p={};if(!q)return p;const ids=Object.keys(ant).filter(id=>ant[id]!=null);
+ if(q.a){for(const id of ids)if(ant[id]===q.g)p[id]=1}
+ else if(ids.length>=2){const af=ids.map(id=>Math.abs(ant[id]-q.s)),min=Math.min(...af);ids.forEach((id,i)=>{if(af[i]===min)p[id]=1})}
+ return p}
+async function duelStaat(){
+ const alle=room.duel&&typeof room.duel==='object'?room.duel:{},vandaag=vandaagStr(),stand={},dagen={};
+ let ronde=0;
+ for(const [sl,v] of Object.entries(alle)){if(!/^\d{4}-\d{2}-\d{2}(\+[1-9])?$/.test(sl)||!v||typeof v!=='object')continue;const dag=sl.slice(0,10);
+  const ant={};for(const [id,c] of Object.entries(v)){const a=await duelAntw(c);if(a!=null)ant[alias[id]||id]=a}
+  dagen[sl]=ant;if(dag===vandaag)ronde=Math.max(ronde,Number(sl.split('+')[1]||0));
+  const q=vraagVan(sl),beide=Object.keys(ant).length>=2;
+  if(q&&(beide||dag<vandaag)){const p=punten(q,ant);for(const id in p)stand[id]=(stand[id]||0)+p[id]}}
+ if(duelExtra.dag===vandaag)ronde=Math.max(ronde,duelExtra.n);
+ const key=vandaag+(ronde?'+'+ronde:'');
+ return {vandaag,ronde,key,q:vraagVan(key),ant:dagen[key]||{},stand};
+}
+async function renderDuel(){
+ const b=$('#duelBalk');if(!b)return;
+ if(!VRAGEN){try{const t=await (await fetch('dierenvragen.dat?v='+APP_VERSION)).text(),b=Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0)),k=new TextEncoder().encode('onder-ons-dierenvraag');b.forEach((x,i)=>b[i]=x^k[i%k.length]);VRAGEN=JSON.parse(new TextDecoder().decode(b))}catch(e){VRAGEN=[]}}
+ const a=anderen()[0];if(!me||!a||!VRAGEN.length){b.hidden=true;return}
+ const st=await duelStaat();if(!st.q){b.hidden=true;return}
+ const ik=st.ant[me]!=null,zij=st.ant[a]!=null,sc=(st.stand[me]||0)+' – '+(st.stand[a]||0);
+ b.innerHTML='<span>🦉</span><b>'+(ik&&zij?'Dierenvraag: bekijk de uitslag':st.ronde&&!ik&&!zij?'Extra dierenvraag':ik?'Wacht op '+esc(naamVan(a))+'…':zij?esc(naamVan(a))+' heeft geantwoord, nu jij!':'Dierenvraag van vandaag')+'</b>'+(!ik?'<span class="nieuw">nieuw</span>':'')+'<span class="stand">'+sc+'</span>';
+ b.hidden=false;
+ if($('#dlgDuel').open)toonDuel(st);
+}
+function toonDuel(st){
+ const q=st.q,a=anderen()[0],ik=st.ant[me],zij=st.ant[a],el=$('#duelInhoud');
+ const fmt=x=>q.a?esc(q.a[x]??'?'):esc(q.e?Number(x).toLocaleString('nl-NL'):String(x))+(q.e?' '+esc(q.e):'');
+ let h=(st.ronde?'<p class="klein">Extra vraag '+st.ronde+'</p>':'')+'<p class="vraag">'+esc(q.v)+'</p>';
+ if(ik==null){
+  if(q.a)h+='<div class="opties">'+q.a.map((t,i)=>'<button class="btn" data-i="'+i+'">'+esc(t)+'</button>').join('')+'</div>';
+  else h+='<div class="schat"><input class="veld" id="duelGetal" inputmode="decimal" placeholder="Jouw schatting" autocomplete="off"><span>'+esc(q.e||'')+'</span><button class="btn pri" id="duelOk">Klaar</button></div>';
+  h+='<p class="klein" style="margin-top:12px">Je ziet het antwoord van '+esc(naamVan(a))+' pas als je zelf hebt geantwoord.</p>';
+ }else{
+  if(q.a){h+='<div class="opties">'+q.a.map((t,i)=>{const wie=[i===ik?'jij':'',zij!=null&&i===zij?esc(naamVan(a)):''].filter(Boolean).join(' en ');
+    return '<button class="btn '+(i===q.g?'goed':(wie?'fout':''))+'" disabled>'+esc(t)+(wie?'<small>'+wie+'</small>':'')+'</button>'}).join('')+'</div>'}
+  else{h+='<p>Jij: <b>'+fmt(ik)+'</b><br>'+esc(naamVan(a))+': <b>'+(zij!=null?fmt(zij):'nog niet…')+'</b><br>Goed antwoord: <b>'+fmt(q.s)+'</b></p>'}
+  if(zij==null)h+='<p class="klein">'+esc(naamVan(a))+' heeft nog niet geantwoord.</p>';
+  else{const p=punten(q,st.ant),w=st.ronde?'deze vraag':'vandaag';h+='<p><b>'+(p[me]&&p[a]?'Allebei een punt! 🤝':p[me]?'Jij wint '+w+'! 🏆':p[a]?esc(naamVan(a))+' wint '+w+'! 🏆':(st.ronde?'Niemand een punt voor deze vraag.':'Niemand een punt vandaag.'))+'</b></p>'}
+  if(q.u)h+='<div class="uitleg">💡 '+esc(q.u)+'</div>';
+  if(zij!=null&&st.ronde<MAX_EXTRA)h+='<div class="knoppen" style="justify-content:center"><button class="btn pri" id="duelMeer">➕ Nog een vraag</button></div>';
+ }
+ h+='<div class="scorebord"><div>Jij<b>'+(st.stand[me]||0)+'</b></div><div>'+esc(naamVan(a))+'<b>'+(st.stand[a]||0)+'</b></div></div><p class="klein" style="text-align:center">Elke dag een nieuwe vraag.</p>';
+ el.innerHTML=h;
+ el.querySelectorAll('.opties button[data-i]').forEach(x=>x.onclick=()=>duelKies(Number(x.dataset.i)));
+ const meer=el.querySelector('#duelMeer');if(meer)meer.onclick=async()=>{duelExtra={dag:st.vandaag,n:st.ronde+1};toonDuel(await duelStaat())};
+ const ok=el.querySelector('#duelOk');if(ok)ok.onclick=()=>{const v=parseFloat(String($('#duelGetal').value).replace(/\s/g,'').replace(/\./g,'').replace(',','.'));if(isFinite(v))duelKies(v)};
+}
+async function duelKies(v){
+ const st=await duelStaat();if(st.vandaag!==vandaagStr())return;
+ try{await roomZet({duel:{[st.key]:{[me]:await enc({a:v})}}})}catch(e){fout(e);return}
+ pushStuur(st.ronde?'🦉 heeft een extra dierenvraag beantwoord. Nu jij!':'🦉 heeft de dierenvraag van vandaag beantwoord. Nu jij!');
+ renderDuel();
+}
+$('#duelBalk').onclick=async()=>{const st=await duelStaat();if(!st.q)return;toonDuel(st);$('#dlgDuel').showModal()};
+$('#duelDicht').onclick=()=>$('#dlgDuel').close();
+setInterval(()=>{if(!$('#app').hidden)renderDuel()},600e3);
 // trouwdag: confetti, ringen en hartjes (één keer per dag vanzelf, daarna door op de regel te tikken)
 function feest(){const K=['#ffd166','#ff5a8a','#7a4dff','#3ddc97','#4cc9f0','#ffffff'].map(k=>({k}));regen([...K,...K,...K,'💍','🥂','❤️','🎉','💕'],90)}
 $('#dlgInst').addEventListener('close',()=>renderKop());
