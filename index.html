@@ -493,11 +493,13 @@ const st=(d,m)=>{const v=att[d+'_'+m];return NEXT[v]!==undefined&&v?v:''};
 const stdOf=m=>{const x=(members.find(y=>y.id===m)||{}).standaard;return x==='niet'||x==='open'?x:''};
 const calOf=(d,m)=>{const v=calWk===wk?(cal[ymd(addDays(week,d))]||{})[m]:'';if(v==='laat'||v==='niet')return v;const sd=stdOf(m);if(sd==='niet')return 'niet';if(sd==='open')return '';return calWk===wk&&calIds.has(m)?'thuis':''};
 const eff=(d,m)=>st(d,m)||calOf(d,m);
+let weekKlaar=false,famKlaar=false;
 function render(){
  const today=ymd(new Date()),end=addDays(week,6),thisWeek=ymd(fridayOf(new Date()))===wk;
  $('#range').textContent=`vr ${fmt(week)} – do ${fmt(end)}`;
  $('#now').hidden=thisWeek;
- const g=$('#grid');g.style.gridTemplateColumns=`minmax(0,1fr) 34px${members.length?` repeat(${members.length},var(--cw))`:''}`;
+ const g=$('#grid');if(!weekKlaar||!famKlaar){renderFam();renderMe();return}
+ g.style.gridTemplateColumns=`minmax(0,1fr) 34px${members.length?` repeat(${members.length},var(--cw))`:''}`;
  let h=`<div class="hd l">Menu</div><div class="hd">Eters</div>`+members.map(m=>`<div class="hd${m.id===me?' mine':''}" title="${esc(m.name)}">${esc(m.name)}</div>`).join('');
  let todayIdx=-1,openAll=0;
  for(let d=0;d<7;d++){
@@ -537,9 +539,9 @@ function renderFam(){
  $('#flist').innerHTML=members.map(m=>`<div class="fr"><input class="in" data-fid="${esc(m.id)}" value="${esc(m.name)}" maxlength="30" aria-label="Naam"><button class="btn${armed===m.id?' warn':''}" data-del="${esc(m.id)}">${armed===m.id?'Zeker?':'Weg'}</button></div>`).join('');
 }
 function openWeek(){
- wk=ymd(week);menu={};att={};
+ wk=ymd(week);menu={};att={};weekKlaar=false;
  if(unsubWeek)unsubWeek();
- unsubWeek=api.watchWeek(wk,(m,a,rc)=>{menu=m;att=a;rec=rc||{};render()});
+ unsubWeek=api.watchWeek(wk,(m,a,rc)=>{menu=m;att=a;rec=rc||{};weekKlaar=true;render()});
  render();
  loadCal();
 }
@@ -566,13 +568,14 @@ async function loadCal(force){
  const q=agendaQuery(),key=agendaUrl+q;
  if(!q||calBusy)return;
  if(!force&&key===calKey&&Date.now()-calAt<2*60000)return;
+ if(key!==calKey){try{const b=JSON.parse(localStorage.getItem('weekmenu-agenda')||'null');if(b&&b.key===key){cal=b.cal||{};calTit=b.tit||{};calWk=wk;calIds=new Set(b.ids||[]);calKey=key;render()}}catch(e){}}
  calBusy=true;
  try{
   const u=new URL(agendaUrl);if(u.protocol!=='https:')throw new Error('adres');
   const r=await fetch(agendaUrl+(agendaUrl.includes('?')?'':'?')+q,{cache:'no-store'});
   const j=await r.json();if(!r.ok)throw new Error(j&&j.fout||r.status);
   const out={};for(const [dag,o] of Object.entries(j||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(dag)&&o&&typeof o==='object')out[dag]=o;
-  if(agendaUrl+agendaQuery()===key){cal=out;calTit=j&&j._titels&&typeof j._titels==='object'?j._titels:{};calWk=wk;calIds=new Set(decodeURIComponent(q.split('&wie=')[1]).split(',').map(x=>x.split(':')[0]));calKey=key;calAt=Date.now();$('#agNote').textContent='';render()}
+  if(agendaUrl+agendaQuery()===key){cal=out;calTit=j&&j._titels&&typeof j._titels==='object'?j._titels:{};calWk=wk;calIds=new Set(decodeURIComponent(q.split('&wie=')[1]).split(',').map(x=>x.split(':')[0]));calKey=key;calAt=Date.now();try{localStorage.setItem('weekmenu-agenda',JSON.stringify({key,cal,tit:calTit,ids:[...calIds]}))}catch(e){}$('#agNote').textContent='';render()}
  }catch(e){console.error(e);$('#agNote').textContent='De agenda kon niet worden gelezen'+(e&&e.message&&e.message!=='Failed to fetch'?': '+e.message:'.')}
  finally{calBusy=false}
 }
@@ -867,7 +870,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11s';
+const APP_VERSION='2026-12-11t';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
@@ -910,7 +913,7 @@ else{
  try{api=FIREBASE_CONFIG?await firebaseApi(FIREBASE_CONFIG,code):localApi()}
  catch(e){console.error(e);api=localApi();note('Kan de gedeelde lijst niet laden. Wat je nu invult blijft alleen op dit apparaat.')}
  if(!FIREBASE_CONFIG)note('Proefmodus: nog niet gekoppeld aan de gedeelde opslag. Gegevens blijven op dit apparaat.');
- api.watchMembers((list,doc)=>{members=list.filter(m=>typeof m.name==='string').sort((a,b)=>(a.order||0)-(b.order||0));agendaUrl=doc&&typeof doc.agendaUrl==='string'?doc.agendaUrl:'';pushDoc=doc&&doc.push&&typeof doc.push==='object'?doc.push:{};syncPush();renderPush();etenstijd=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijd||'')?doc.etenstijd:'18:00';etenstijdTot=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijdTot||'')?doc.etenstijdTot:'';bib=doc&&doc.bib&&typeof doc.bib==='object'?doc.bib:{};if($('#dlgMenu').open)renderBib();render();loadCal()});
+ api.watchMembers((list,doc)=>{famKlaar=true;members=list.filter(m=>typeof m.name==='string').sort((a,b)=>(a.order||0)-(b.order||0));agendaUrl=doc&&typeof doc.agendaUrl==='string'?doc.agendaUrl:'';pushDoc=doc&&doc.push&&typeof doc.push==='object'?doc.push:{};syncPush();renderPush();etenstijd=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijd||'')?doc.etenstijd:'18:00';etenstijdTot=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijdTot||'')?doc.etenstijdTot:'';bib=doc&&doc.bib&&typeof doc.bib==='object'?doc.bib:{};if($('#dlgMenu').open)renderBib();render();loadCal()});
  openWeek();
  api.watchMsgs(list=>{msgs=list;renderMsgs();scheduleSeen()});
  if(openChat)setTimeout(()=>{if(!$('#dlgChat').open)$('#chatBtn').click()},300);
