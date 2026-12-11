@@ -71,15 +71,9 @@ header small:empty{display:none}
 /* invoerbalk */
 .bar{flex:none;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:var(--bg);border-top:1px solid var(--line)}
 .kb .bar{padding-bottom:6px}
-/* tijdens het typen: kopregel klein, zodat er meer ruimte is voor berichten */
-header,header .av,header .ib.gear,header h1{transition:all .18s ease}
-.kb header{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px;gap:8px;box-shadow:none}
-.kb header .av{width:30px;height:30px;font-size:14px}
-.kb header h1{font-size:16px}
-.kb header small{display:none}
-.kb header .ib.gear{width:34px;height:34px;background:transparent}
-.kb header .ib.gear svg{width:22px;height:22px}
-@media(prefers-reduced-motion:reduce){header,header .av,header .ib.gear,header h1{transition:none}}
+/* tijdens het typen: kopregel weg, zodat er zoveel mogelijk ruimte is voor berichten */
+.kb header,.kb .tip{display:none}
+.kb #list{padding-top:max(10px,env(safe-area-inset-top))}
 .antw{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:6px 6px 6px 10px;border-left:3px solid var(--acc);background:var(--card);border-radius:8px;font-size:14px}
 .antw div{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .antw b{display:block;font-size:12.5px;color:var(--acc)}
@@ -274,7 +268,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11l';
+const APP_VERSION='2026-12-11m';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
