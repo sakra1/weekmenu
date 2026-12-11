@@ -119,6 +119,8 @@ body{overscroll-behavior:none}
 #recNote{margin:6px 0 0;font-size:13px;color:var(--mute)}
 .ahl{position:relative;display:inline-flex;align-items:center;justify-content:center;height:30px;margin:0 0 2px;border-radius:8px;cursor:pointer;font-style:normal}
 .ahl .fav{width:30px;height:30px;display:block;border-radius:7px;object-fit:contain}
+/* wit rond het logo laten wegvallen tegen de achtergrond van de regel (ook de gele van vandaag) */
+@media(prefers-color-scheme:light){.ahl .fav{mix-blend-mode:multiply}}
 .ahl .txt{display:none;font:800 12px/1 Figtree,sans-serif;font-style:normal;color:#fff;white-space:nowrap}
 .ahl.nofav{background:#00a0e2;padding:0 10px}.ahl.nofav.ander{background:var(--mute)}
 .ahl.nofav .fav{display:none}.ahl.nofav .txt{display:inline}
@@ -853,7 +855,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11n';
+const APP_VERSION='2026-12-11o';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
