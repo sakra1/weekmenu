@@ -19,6 +19,9 @@
 html,body{margin:0;height:100%;overscroll-behavior:none;touch-action:manipulation}
 body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden}
 button,input,textarea{font:inherit;color:inherit}
+/* geen iOS-tekstselectie of kopieermenu bij lang drukken, behalve in invoervelden */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
 .app{position:fixed;left:0;right:0;top:var(--top);height:var(--vh);display:flex;flex-direction:column;max-width:760px;margin:0 auto}
@@ -279,7 +282,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11s';
+const APP_VERSION='2026-12-11t';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -520,7 +523,7 @@ $('#stuurBtn').onclick=()=>{const x=T.value.trim();if(!x)return;T.value='';groei
 function zetAntwoord(m){antwoord=m;$('#antw').hidden=!m;if(m){$('#antwTx').innerHTML='<b>'+esc(m.m===me?'Jij':naamVan(m.m))+'</b>'+esc(m.x||'📷 Foto');T.focus()}}
 $('#antwWeg').onclick=()=>zetAntwoord(null);
 let actieMsg=null;
-function openActie(m){
+function openActie(m){try{getSelection().removeAllRanges()}catch(e){}
  actieMsg=m;
  $('#emos').innerHTML=EMOS.map(e=>'<button aria-pressed="'+((m.r||{})[me]===e)+'">'+e+'</button>').join('');
  $('#aWeg').hidden=m.m!==me;$('#aKopie').hidden=!m.x;
