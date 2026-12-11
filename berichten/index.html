@@ -93,6 +93,12 @@ header small .sym{height:.85em;vertical-align:-.5px;margin-right:5px}
 /* vensters */
 dialog{border:0;border-radius:20px;padding:20px;background:var(--card);color:var(--ink);width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(20,10,30,.45)}
+/* hartjesregen */
+.regen{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2147483647}
+.regen span{position:absolute;top:-60px;line-height:1;animation:val var(--d) cubic-bezier(.3,.1,.6,1) var(--w) forwards;opacity:0}
+.regen span i{display:block;font-style:normal;animation:zwier 1.6s ease-in-out infinite alternate}
+@keyframes val{0%{opacity:0;transform:translateY(0)}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(calc(var(--vh) + 120px)) rotate(var(--r))}}
+@keyframes zwier{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
 /* profielfoto bijsnijden */
 #dlgSnij{text-align:center}
 .snij{position:relative;width:min(280px,70vw);aspect-ratio:1;margin:4px auto 12px;overflow:hidden;border-radius:16px;background:#000;touch-action:none;cursor:grab}
@@ -299,7 +305,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11w';
+const APP_VERSION='2026-12-11x';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -472,7 +478,10 @@ function markeer(){
  const upd={};
  if(laatste>(ont[me]||0)){upd.ont={[me]:laatste};ont[me]=laatste}
  const L=$('#list');const zicht=document.visibilityState==='visible'&&!$('#start').offsetParent&&L.scrollHeight-L.scrollTop-L.clientHeight<120;
- if(zicht&&laatste>(gel[me]||0)){upd.gel={[me]:laatste};gel[me]=laatste}
+ if(zicht&&laatste>(gel[me]||0)){
+  const nieuw=msgs.filter(m=>m.m!==me&&m.t>(gel[me]||0)&&Date.now()-m.t<2*864e5&&isLiefde(m));
+  if(nieuw.length)hartjesRegen(nieuw[nieuw.length-1].x);
+  upd.gel={[me]:laatste};gel[me]=laatste}
  if(Object.keys(upd).length)roomZet(upd).catch(()=>{});
  if(zicht)wisMeldingen();
  renderKop();
@@ -524,6 +533,18 @@ let laatsteTypt=0;
 T.addEventListener('input',()=>{groei();const n=Date.now();if(T.value.trim()&&n-laatsteTypt>4000&&me&&F){laatsteTypt=n;roomZet({typt:{[me]:n}}).catch(()=>{})}});
 T.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!touch&&!e.isComposing){e.preventDefault();$('#stuurBtn').click()}});
 // inhoud: {x: tekst} of {f: foto-id, fw, fh} (de tekst in het invoerveld gaat dan mee als onderschrift)
+const LIEFDE=/❤|♥|😘|🥰|😍|💕|💖|💗|💓|💞|💘|💝|😻|💋|🫶/u;
+const isLiefde=m=>!!m&&!m.f&&!m.q&&typeof m.x==='string'&&alleenEmoji(m.x)&&LIEFDE.test(m.x);
+function hartjesRegen(tekst){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const eigen=[...String(tekst||'').matchAll(/\p{Extended_Pictographic}\uFE0F?/gu)].map(x=>x[0]);
+ const keus=[...eigen,...eigen,'❤️','💕','💖','💗','💞'];
+ const r=document.createElement('div');r.className='regen';r.setAttribute('aria-hidden','true');
+ for(let i=0;i<40;i++){const sp=document.createElement('span'),k=document.createElement('i');k.textContent=keus[Math.floor(Math.random()*keus.length)];
+  sp.style.cssText='left:'+(Math.random()*96-3)+'vw;font-size:'+(20+Math.random()*26)+'px;--d:'+(2.8+Math.random()*2.2)+'s;--w:'+(Math.random()*1.6)+'s;--r:'+(Math.random()*120-60)+'deg';
+  k.style.animationDelay=(-Math.random()*1.6)+'s';sp.appendChild(k);r.appendChild(sp)}
+ document.body.appendChild(r);setTimeout(()=>r.remove(),7000);
+}
 async function verstuur(inhoud){
  if(inhoud.f){const x=T.value.trim();if(x){inhoud.x=x;T.value='';groei()}}
  if(antwoord)inhoud.q={id:antwoord.id,m:antwoord.m,x:(antwoord.x||(antwoord.f?'📷 Foto':'')).slice(0,120)};
@@ -534,7 +555,7 @@ async function verstuur(inhoud){
  catch(e){fout(e,'Versturen lukte niet. Controleer je verbinding.');return}
  pushStuur(inhoud.f?(inhoud.x?'📷 '+inhoud.x:'📷 Foto'):inhoud.x);
 }
-$('#stuurBtn').onclick=()=>{const x=T.value.trim();if(!x)return;T.value='';groei();verstuur({x});if(!touch)T.focus()};
+$('#stuurBtn').onclick=()=>{const x=T.value.trim();if(!x)return;T.value='';groei();if(isLiefde({x}))hartjesRegen(x);verstuur({x});if(!touch)T.focus()};
 
 /* ---------- antwoorden, reageren, kopiëren, verwijderen ---------- */
 function zetAntwoord(m){antwoord=m;$('#antw').hidden=!m;if(m){$('#antwTx').innerHTML='<b>'+esc(m.m===me?'Jij':naamVan(m.m))+'</b>'+esc(m.x||'📷 Foto');T.focus()}}
