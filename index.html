@@ -102,7 +102,8 @@ body{overscroll-behavior:none}
 .msgs li.k5{background:light-dark(#dcf4f6,#14313a)}.msgs li.k5 b{color:light-dark(#0e7490,#7fdcec)}
 .dot{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font-size:12px;font-weight:800;margin-left:6px;vertical-align:2px}
 .btn.msgb{position:relative;font-size:17px;padding:0 18px;min-height:52px}
-.btn.msgb>span[aria-hidden]{font-size:20px;margin-right:2px}
+.btn.msgb{display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.btn.msgb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:420px){.top{gap:6px;padding:10px}h1{font-size:24px;overflow:hidden}h1 small{font-size:13px}.ib{min-width:38px;height:40px;padding:0 6px}.ib.txt{font-size:14px}}
 @media(max-width:380px){h1{font-size:21px}}
 .dot.hd2{position:absolute;top:-8px;right:-8px;margin:0;box-shadow:0 0 0 2px var(--bg)}
@@ -182,7 +183,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  </div>
  <p class="who" id="who"></p>
  <div class="acts">
-  <button class="btn msgb" id="chatBtn" type="button" aria-label="Berichten"><span aria-hidden="true">💬</span> Berichten<span class="dot hd2" id="dot" hidden></span></button>
+  <button class="btn msgb" id="chatBtn" type="button" aria-label="Berichten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.3 9.3 0 0 1-3.6-.7L3 21l1.6-4.6A7.9 7.9 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg> Berichten<span class="dot hd2" id="dot" hidden></span></button>
   <button class="btn icon set" id="setBtn" type="button" aria-label="Instellingen" title="Instellingen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   <button class="btn icon info" id="infoBtn" type="button" aria-label="Hoe werkt de app?" title="Hoe werkt de app?"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5"/><path d="M12 7.6h.01" stroke-width="2.6"/></svg></button>
  </div>
@@ -295,7 +296,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <p>De geheime instellingen blijven gewoon staan.</p>
  </details>
  <details><summary>Meldingen bij nieuwe berichten</summary>
-  <p>Stuurt iemand een bericht (💬 Berichten, linksonder), dan krijgen de anderen een melding op hun telefoon, ook als die op slot ligt (met geluid of trilling zoals je telefoon dat voor meldingen heeft ingesteld). Je eigen berichten geven geen melding.</p>
+  <p>Stuurt iemand een bericht (knop Berichten, linksonder), dan krijgen de anderen een melding op hun telefoon, ook als die op slot ligt (met geluid of trilling zoals je telefoon dat voor meldingen heeft ingesteld). Je eigen berichten geven geen melding.</p>
   <ul>
    <li><b>Aanzetten</b>, per telefoon: tik onderaan op ⚙︎ (Instellingen), kies wie je bent en tik op 🔔 Meldingen aan. Sta de meldingen toe. Je krijgt meteen een testmelding.</li>
    <li><b>Wie er mee-eet</b>: verandert iemand anders iets voor vandaag, morgen of overmorgen, dan krijg je ook een melding (🍽️). Die komt ongeveer 20 seconden na de laatste tik, zodat je niet bij elke tik een melding krijgt. Dit kun je per telefoon uitzetten in Instellingen.</li>
