@@ -222,7 +222,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <h2 id="menuDay"></h2>
   <p>Wat eten we?</p>
   <input class="in dish" id="menuIn" maxlength="80" autocomplete="off" placeholder="bijv. stamppot">
-  <div class="recrow"><button class="btn" id="recPaste" type="button">Plak recept</button><a class="btn" id="recOpen" target="_blank" rel="noopener" hidden>Recept openen</a><button class="btn icon" id="recDel" type="button" hidden aria-label="Recept weghalen" title="Recept weghalen">×</button></div>
+  <div class="recrow"><a class="btn" id="recOpen" target="_blank" rel="noopener" hidden>Recept openen</a><button class="btn icon" id="recDel" type="button" hidden aria-label="Recept weghalen" title="Recept weghalen">×</button></div>
   <p class="fl" id="recNote"></p>
   <div class="row"><button class="btn" value="cancel" type="submit" formnovalidate>Annuleren</button><button class="btn pri" value="ok" type="submit">Opslaan</button></div>
  </form>
@@ -308,7 +308,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <p>De geheime instellingen blijven gewoon staan.</p>
  </details>
  <details><summary>Recept van AH bij een gerecht</summary>
-  <p>Zie je een recept in de AH-app: tik op Delen → Kopieer. Tik in Weekmenu op de dag en dan op Plak recept (of plak in het vak). De link en een korte naam van het gerecht worden ingevuld; tik op Opslaan. In het rooster staat dan "AH recept" bij die dag; tik erop om het recept te openen, en zet in de AH-app de ingrediënten op je lijstje.</p>
+  <p>Zie je een recept in de AH-app: tik op Delen → Kopieer. Tik in Weekmenu op de dag en plak in het vak. De link en een korte naam van het gerecht worden ingevuld; tik op Opslaan. In het rooster staat dan "AH recept" bij die dag; tik erop om het recept te openen, en zet in de AH-app de ingrediënten op je lijstje.</p>
 </details>
 <details><summary>Eten is klaar</summary>
   <p>Wie kookt zet in Instellingen (⚙︎) het vinkje "Ik kook" aan. Dan staat onderaan de knop Eten is klaar. Eén tik en iedereen die vandaag thuis eet (of nog niets heeft ingevuld) krijgt een melding. Wie later komt hoort dat zijn bord apart staat; wie niet mee-eet krijgt niets. In de berichten komt een regel dat het eten klaar is.</p>
@@ -588,14 +588,14 @@ $('#grid').addEventListener('click',e=>{
  if(c){editDay=+c.dataset.day;$('#menuDay').textContent=`${DAYS[editDay]} ${fmt(addDays(week,editDay))}`;$('#menuIn').value=calTOf(editDay)||dishOf(editDay);editRec=recOf(editDay);renderRec('');$('#dlgMenu').showModal();if(!editRec)$('#menuIn').focus()}
 });
 let editRec='';
-function renderRec(msg){const o=$('#recOpen');o.hidden=!editRec;if(editRec)o.href=editRec;$('#recDel').hidden=!editRec;$('#recPaste').textContent=editRec?'Ander recept':'Plak recept';
- $('#recNote').textContent=msg||(editRec?'':'Recept erbij? Kopieer het in de AH-app (Delen → Kopieer) en tik hier op Plak recept, of plak het gewoon in het vak.')}
+function renderRec(msg){const o=$('#recOpen');o.hidden=!editRec;if(editRec)o.href=editRec;$('#recDel').hidden=!editRec;
+ $('#recNote').textContent=msg||(editRec?'':'Recept erbij? Kopieer het in de AH-app (Delen → Kopieer) en plak het hier in het vak.')}
 // naam van het gerecht uit de link: …/allerhande/recept/R-R1192638/romige-pasta-met-spinazie
 function naamUitLink(u){try{const seg=new URL(u).pathname.split('/').filter(Boolean).pop()||'';if(/^R-R?\d+$/i.test(seg)||!/[a-z]/i.test(seg))return '';const t=decodeURIComponent(seg).replace(/-/g,' ').trim();return (t.charAt(0).toUpperCase()+t.slice(1)).slice(0,80)}catch(e){return ''}}
 // korte naam: weg met "Bekijk dit recept…:" ervoor en "| Allerhande" erachter; lange namen afkappen vóór " met ", " en ", "," of " op "
 function kortNaam(t){
  let n=String(t||'').replace(/\s+/g,' ').trim();
- n=n.replace(/^[^:]{0,60}(recept|allerhande|ah)[^:]{0,40}:\s*/i,'').replace(/\s*[|·–-]\s*(allerhande|albert heijn|ah)\s*$/i,'').replace(/^["'“”‘’]+|["'“”‘’:\s]+$/g,'').trim();
+ n=n.replace(/^[^:]{0,60}(recept|allerhande|ah)[^:]{0,40}:\s*/i,'').replace(/^(ik|wij|we)\s+(eet|eten|ga|gaan)\s+((vandaag|vanavond|morgen)\s*:?\s+)?((dit|het)\s+)?((recept|maken|koken)\s*:?\s+)?/i,'').replace(/^(vandaag|vanavond|morgen)\s+(eet ik|eten we|eten wij)\s+/i,'').replace(/\s*[|·–-]\s*(allerhande|albert heijn|ah)\s*$/i,'').replace(/^["'“”‘’]+|["'“”‘’:\s]+$/g,'').trim();
  if(n.length>28){const m=n.slice(8).search(/ met | en | op |, | in /i);if(m>=0)n=n.slice(0,m+8)}
  if(n.length>40)n=n.slice(0,40).replace(/\s+\S*$/,'');
  return n.charAt(0).toUpperCase()+n.slice(1);
@@ -609,10 +609,6 @@ function verwerkRecept(t){
  renderRec(n?'Recept en naam ingevuld. Pas de naam aan als je wilt en tik op Opslaan.':'Recept toegevoegd. Vul de naam in en tik op Opslaan.');
  return true;
 }
-$('#recPaste').onclick=async()=>{
- let t='';try{t=await navigator.clipboard.readText()}catch(e){renderRec('Plakken mocht niet. Tik nog eens op Plak recept en dan op Plakken.');return}
- if(!verwerkRecept(t))renderRec('Geen link op het klembord. Tik in de AH-app op Delen → Kopieer en probeer het opnieuw.');
-};
 // plakken in het vak zelf werkt ook: link eruit halen (anders kapt het vak de tekst af)
 $('#menuIn').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData)?.getData('text')||'';if(/https?:\/\//.test(t)){e.preventDefault();verwerkRecept(t)}});
 $('#recDel').onclick=()=>{editRec='';renderRec('Recept weggehaald. Tik op Opslaan.')};
@@ -808,7 +804,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11h';
+const APP_VERSION='2026-12-11i';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
