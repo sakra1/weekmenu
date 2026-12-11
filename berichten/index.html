@@ -99,19 +99,36 @@ dialog::backdrop{background:rgba(20,10,30,.45)}
 .duel{display:flex;align-items:center;gap:8px;margin:8px 12px 0;padding:9px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));background:color-mix(in srgb,var(--acc) 10%,var(--card));font-size:14.5px;text-align:left;cursor:pointer;color:var(--ink);width:calc(100% - 24px)}
 .duel b{flex:1}.duel .nieuw{background:var(--acc);color:#fff;border-radius:10px;padding:1px 8px;font-size:12.5px;font-weight:700}
 .duel .stand{color:var(--mute);font-size:13px;white-space:nowrap}
-#dlgDuel .vraag{font-size:18px;font-weight:600;margin:6px 0 14px}
+#dlgDuel{padding:16px 18px 18px}
+#dlgDuel .dkop{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+#dlgDuel .dtitel{flex:1;font-weight:700;font-size:16px;display:flex;align-items:center;gap:6px}
+#dlgDuel .dtitel svg{width:22px;height:22px;color:var(--acc);flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#dlgDuel .uitk .ico{width:17px;height:17px;color:#d4a017;vertical-align:-3px;margin-left:6px}
+#dlgDuel .dtitel small{font-weight:500;color:var(--mute);font-size:13px}
+#dlgDuel .dstand{font-size:13px;color:var(--mute);background:var(--bg);border-radius:99px;padding:5px 10px;white-space:nowrap}#dlgDuel .dstand b{color:var(--ink);font-size:14px}
+#dlgDuel .dx{width:34px;height:34px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);font-size:15px;cursor:pointer;flex:none}
+#dlgDuel .vraag{font-size:19px;font-weight:700;line-height:1.3;margin:0 0 16px}
 #dlgDuel .opties{display:flex;flex-direction:column;gap:8px}
-#dlgDuel .opties button{text-align:left;padding:12px 14px;font-size:16px}
+#dlgDuel .opties button{display:flex;align-items:center;gap:8px;text-align:left;padding:12px 14px;font-size:16px}
+#dlgDuel .opties button span{flex:1}
 #dlgDuel .opties button:disabled{opacity:1;color:var(--ink);cursor:default}
-#dlgDuel .dkop{display:flex;align-items:center;justify-content:space-between;gap:10px}#dlgDuel .dkop h2{margin:0}
-#dlgDuel .opties button.goed{border-color:#22c55e;background:color-mix(in srgb,#22c55e 18%,var(--card))}
-#dlgDuel .opties button.fout{border-color:#ef4444;background:color-mix(in srgb,#ef4444 14%,var(--card))}
-#dlgDuel .opties button small{display:block;color:var(--mute);font-size:12.5px;font-weight:400}
-#dlgDuel .schat{display:flex;gap:8px;align-items:center}
-#dlgDuel .schat .veld{flex:1;min-width:0;width:auto}#dlgDuel .schat span{flex:none;white-space:nowrap}#dlgDuel .schat .btn{flex:none}
-#dlgDuel .uitleg{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14.5px}
-#dlgDuel .scorebord{display:flex;justify-content:center;gap:18px;margin:14px 0 4px;font-size:15px}
-#dlgDuel .scorebord div{text-align:center}#dlgDuel .scorebord b{display:block;font-size:26px}
+#dlgDuel .opties button.goed{border-color:#22c55e;background:color-mix(in srgb,#22c55e 16%,var(--card))}
+#dlgDuel .opties button.fout{border-color:#ef4444;background:color-mix(in srgb,#ef4444 12%,var(--card))}
+#dlgDuel .chip{font-style:normal;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mute);flex:none}
+#dlgDuel .schat{display:flex;gap:8px}
+#dlgDuel .schat label{flex:1;min-width:0;position:relative;display:block}
+#dlgDuel .schat .veld{width:100%;padding-right:64px;font-size:17px}
+#dlgDuel .schat label i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute);pointer-events:none}
+#dlgDuel .schat .btn{flex:none}
+#dlgDuel .hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+#dlgDuel .uitk{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#dlgDuel .uitk div{display:flex;align-items:baseline;gap:8px;padding:10px 14px;font-size:15.5px}
+#dlgDuel .uitk div+div{border-top:1px solid var(--line)}
+#dlgDuel .uitk span{flex:1;color:var(--mute)}#dlgDuel .uitk em{font-style:normal;font-size:13px;color:var(--mute);min-width:34px;text-align:right}
+#dlgDuel .uitk .juist{background:color-mix(in srgb,#22c55e 12%,var(--card))}#dlgDuel .uitk .juist span{color:var(--ink);font-weight:600}
+#dlgDuel .oordeel{margin:12px 0 0;font-weight:700;font-size:15.5px;text-align:center}
+#dlgDuel .uitleg{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14.5px;line-height:1.4}
+#dlgDuel .uitleg b{display:block;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-bottom:2px}
+#dlgDuel #duelMeer{width:100%;margin-top:14px}
 /* hartjesregen */
 .regen{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2147483647}
 .regen span{position:absolute;top:-60px;line-height:1;animation:val var(--d) cubic-bezier(.3,.1,.6,1) var(--w) forwards;opacity:0}
@@ -257,7 +274,7 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
 </dialog>
 
 <dialog id="dlgDuel">
- <div class="dkop"><h2>🦉 Dierenvraag</h2><button class="btn" id="duelDicht">Sluiten</button></div>
+ <div class="dkop"><div class="dtitel" id="duelTitel">Dierenvraag</div><div class="dstand" id="duelStand"></div><button class="dx" id="duelDicht" aria-label="Sluiten">✕</button></div>
  <div id="duelInhoud"></div>
 </dialog>
 
@@ -331,7 +348,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12h';
+const APP_VERSION='2026-12-12k';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -532,25 +549,31 @@ async function renderDuel(){
  b.hidden=false;
  if($('#dlgDuel').open)toonDuel(st);
 }
+const UIL_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5c-4.2 0-7-3.2-7-7.8V3.5l3.2 2.7a9 9 0 0 1 7.6 0l3.2-2.7v10.2c0 4.6-2.8 7.8-7 7.8z"/><circle cx="8.9" cy="10.8" r="2.8"/><circle cx="15.1" cy="10.8" r="2.8"/><circle cx="8.9" cy="10.8" r=".6" fill="currentColor"/><circle cx="15.1" cy="10.8" r=".6" fill="currentColor"/><path d="M11.1 14.6l.9 1.4.9-1.4"/></svg>',BEKER_SVG='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4.5v1.5A3 3 0 0 0 7.5 10.5M17 6h2.5v1.5a3 3 0 0 1-3 3M12 14v3.5M8.5 20h7M9.5 17.5h5v2.5h-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function toonDuel(st){
  if(st.ant[me]!=null&&st.ant[anderen()[0]]!=null){ls.set('oo-duel-gezien',st.key);const sp=$('#duelBalk .stip');if(sp)sp.hidden=true}
  const q=st.q,a=anderen()[0],ik=st.ant[me],zij=st.ant[a],el=$('#duelInhoud');
  const fmt=x=>q.a?esc(q.a[x]??'?'):esc(q.e?Number(x).toLocaleString('nl-NL'):String(x))+(q.e?' '+esc(q.e):'');
- let h=(st.ronde?'<p class="klein">Extra vraag '+st.ronde+'</p>':'')+'<p class="vraag">'+esc(q.v)+'</p>';
+ $('#duelTitel').innerHTML=UIL_SVG+'Dierenvraag'+(st.ronde?' <small>extra '+st.ronde+'</small>':'');
+ $('#duelStand').innerHTML='Jij <b>'+(st.stand[me]||0)+'</b> · <b>'+(st.stand[a]||0)+'</b> '+esc(naamVan(a));
+ let h='<p class="vraag">'+esc(q.v)+'</p>';
  if(ik==null){
-  if(q.a)h+='<div class="opties">'+q.a.map((t,i)=>'<button class="btn" data-i="'+i+'">'+esc(t)+'</button>').join('')+'</div>';
-  else h+='<div class="schat"><input class="veld" id="duelGetal" inputmode="decimal" placeholder="Jouw schatting" autocomplete="off"><span>'+esc(q.e||'')+'</span><button class="btn pri" id="duelOk">Klaar</button></div>';
-  h+='<p class="klein" style="margin-top:12px">Je ziet het antwoord van '+esc(naamVan(a))+' pas als je zelf hebt geantwoord.</p>';
+  if(q.a)h+='<div class="opties">'+q.a.map((t,i)=>'<button class="btn" data-i="'+i+'"><span>'+esc(t)+'</span></button>').join('')+'</div>';
+  else h+='<div class="schat"><label><input class="veld" id="duelGetal" inputmode="decimal" placeholder="Schatting" autocomplete="off"><i>'+esc(q.e||'')+'</i></label><button class="btn pri" id="duelOk">Verstuur</button></div>';
+  h+='<p class="hint">Het antwoord van '+esc(naamVan(a))+' zie je zodra je zelf hebt geantwoord.</p>';
  }else{
-  if(q.a){h+='<div class="opties">'+q.a.map((t,i)=>{const wie=[i===ik?'jij':'',zij!=null&&i===zij?esc(naamVan(a)):''].filter(Boolean).join(' en ');
-    return '<button class="btn '+(i===q.g?'goed':(wie?'fout':''))+'" disabled>'+esc(t)+(wie?'<small>'+wie+'</small>':'')+'</button>'}).join('')+'</div>'}
-  else{h+='<p>Jij: <b>'+fmt(ik)+'</b><br>'+esc(naamVan(a))+': <b>'+(zij!=null?fmt(zij):'nog niet…')+'</b><br>Goed antwoord: <b>'+fmt(q.s)+'</b></p>'}
-  if(zij==null)h+='<p class="klein">'+esc(naamVan(a))+' heeft nog niet geantwoord.</p>';
-  else{const p=punten(q,st.ant),w=st.ronde?'deze vraag':'vandaag';h+='<p><b>'+(p[me]&&p[a]?'Allebei een punt! 🤝':p[me]?'Jij wint '+w+'! 🏆':p[a]?esc(naamVan(a))+' wint '+w+'! 🏆':(st.ronde?'Niemand een punt voor deze vraag.':'Niemand een punt vandaag.'))+'</b></p>'}
-  if(q.u)h+='<div class="uitleg">💡 '+esc(q.u)+'</div>';
-  if(zij!=null&&st.ronde<MAX_EXTRA)h+='<div class="knoppen" style="justify-content:center"><button class="btn pri" id="duelMeer">➕ Nog een vraag</button></div>';
+  const p=zij!=null?punten(q,st.ant):{};
+  if(q.a){h+='<div class="opties">'+q.a.map((t,i)=>{const c=(i===ik?'<em class="chip">jij</em>':'')+(zij!=null&&i===zij?'<em class="chip">'+esc(naamVan(a))+'</em>':'');
+    return '<button class="btn '+(i===q.g?'goed':(c?'fout':''))+'" disabled><span>'+esc(t)+'</span>'+c+'</button>'}).join('')+'</div>'}
+  else{const vs=x=>{const d=x-q.s;return d===0?'✓':(d>0?'+':'−')+Math.abs(d).toLocaleString('nl-NL')};
+   h+='<div class="uitk"><div><span>Jij'+(p[me]&&!p[a]?BEKER_SVG:'')+'</span><b>'+fmt(ik)+'</b><em>'+vs(ik)+'</em></div>'
+    +'<div><span>'+esc(naamVan(a))+(p[a]&&!p[me]?BEKER_SVG:'')+'</span><b>'+(zij!=null?fmt(zij):'…')+'</b><em>'+(zij!=null?vs(zij):'')+'</em></div>'
+    +'<div class="juist"><span>Antwoord</span><b>'+fmt(q.s)+'</b><em></em></div></div>'}
+  if(zij==null)h+='<p class="hint">'+esc(naamVan(a))+' heeft nog niet geantwoord.</p>';
+  else{const w=st.ronde?'deze vraag':'vandaag';h+='<p class="oordeel">'+(p[me]&&p[a]?'Allebei een punt':p[me]?'Jij wint '+w:p[a]?esc(naamVan(a))+' wint '+w:'Geen punten '+w)+'</p>';}
+  if(q.u)h+='<div class="uitleg"><b>Wist je dat</b>'+esc(q.u)+'</div>';
+  if(zij!=null&&st.ronde<MAX_EXTRA)h+='<button class="btn" id="duelMeer">Nog een vraag</button>';
  }
- h+='<div class="scorebord"><div>Jij<b>'+(st.stand[me]||0)+'</b></div><div>'+esc(naamVan(a))+'<b>'+(st.stand[a]||0)+'</b></div></div><p class="klein" style="text-align:center">Elke dag een nieuwe vraag.</p>';
  el.innerHTML=h;
  el.querySelectorAll('.opties button[data-i]').forEach(x=>x.onclick=()=>duelKies(Number(x.dataset.i)));
  const meer=el.querySelector('#duelMeer');if(meer)meer.onclick=async()=>{duelExtra={dag:st.vandaag,n:st.ronde+1};toonDuel(await duelStaat())};
