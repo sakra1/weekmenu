@@ -107,17 +107,16 @@ body{overscroll-behavior:none}
 @media(max-width:380px){h1{font-size:21px}}
 .dot.hd2{position:absolute;top:-8px;right:-8px;margin:0;box-shadow:0 0 0 2px var(--bg)}
 .chatdlg .chat{margin:0;border:0;padding:0;background:none}
-#dlgChat{width:min(96vw,560px);height:min(calc(100dvh - 24px),820px)}
+#dlgChat{width:min(96vw,560px);height:fit-content;min-height:min(300px,calc(100dvh - 24px));max-height:min(calc(100dvh - 24px),820px)}
 #dlgChat[open]{display:flex;flex-direction:column;overflow:hidden}
 #dlgChat .chat{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
 #dlgChat .chat h2{font-size:20px}
 #dlgChat .msgs{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-content:start;gap:8px;padding:4px 6px;margin:0 -6px}
 #dlgChat .msgs{display:flex;flex-direction:column}
-#dlgChat .msgs>li:first-child{margin-top:auto}
 #dlgChat .msgs li{font-size:17px;padding:4px 6px;flex:none}
 #dlgChat .msgs time{font-size:13px}
 #dlgChat .row.stick{position:static;flex:none}
-@media(max-width:520px){#dlgChat{width:calc(100vw - 12px);height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 48px);max-height:none;padding:16px;margin-top:calc(env(safe-area-inset-top) + 16px)}#dlgChat .row.stick{margin:10px -16px -16px;padding:10px 16px 14px}}
+@media(max-width:520px){#dlgChat{width:calc(100vw - 12px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 48px);padding:16px}#dlgChat .row.stick{margin:10px -16px -16px;padding:10px 16px 14px}}
 #dlgChat .row.stick{margin:12px -20px -20px;padding:10px 20px 14px;background:var(--bg);border-top:1px solid var(--line)}
 .msgs b{font-weight:600}
 .msgs time{color:var(--mute);font-size:12px;margin-left:6px;white-space:nowrap}
@@ -720,7 +719,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11b';
+const APP_VERSION='2026-12-11c';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
