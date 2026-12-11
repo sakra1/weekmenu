@@ -30,7 +30,9 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 header{flex:none;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(120deg,#7a4dff,#c246c9 60%,#ff5a8a);color:#fff;box-shadow:0 4px 14px rgba(122,77,255,.25)}
 header .av{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;background:rgba(255,255,255,.25);flex:none}
 header .av{background-size:cover;background-position:center;border:0;color:#fff;cursor:pointer;padding:0}
-header .ti{flex:1}
+header .ti{flex:1;min-width:0}
+.ib.uil{position:relative;font-size:27px;line-height:1}
+.ib.uil .stip{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:8px;background:#ff3b30;border:2px solid #fff}
 .mijav{display:flex;align-items:center;gap:14px;margin:6px 0 0}
 .avgroot{width:84px;height:84px;border-radius:50%;border:0;display:grid;place-items:center;font-size:30px;font-weight:700;color:#fff;background:var(--k) center/cover;cursor:pointer;flex:none}
 .mijav .klein{flex:1}
@@ -214,9 +216,9 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
  <header>
   <button class="av" id="av" aria-label="Profielfoto"></button>
   <div class="ti"><h1 id="titel">Onder ons</h1><small id="sub"></small></div>
+  <button class="ib gear uil" id="duelBalk" aria-label="Dierenvraag" hidden>🦉<span class="stip" hidden></span></button>
   <button class="ib gear" id="instBtn" aria-label="Instellingen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
  </header>
- <button class="duel" id="duelBalk" hidden></button>
  <div class="tip" id="tipThuis" hidden><div>📲 <b>Zet de app op je beginscherm</b> voor meldingen: tik onderin Safari op Deel (het vierkantje met pijl) en kies <i>Zet op beginscherm</i>. Open hem daarna vanaf het beginscherm.</div><button aria-label="Sluiten" id="tipDicht">✕</button></div>
  <div class="tip" id="tipMeld" hidden><div>🔔 Zet de meldingen aan via ⚙︎, dan zie je het meteen als er een bericht is.</div><button aria-label="Sluiten" id="tipMeldDicht">✕</button></div>
  <p class="note" id="note"></p>
@@ -328,7 +330,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12b';
+const APP_VERSION='2026-12-12c';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -523,11 +525,14 @@ async function renderDuel(){
  const a=anderen()[0];if(!me||!a||!VRAGEN.length){b.hidden=true;return}
  const st=await duelStaat();if(!st.q){b.hidden=true;return}
  const ik=st.ant[me]!=null,zij=st.ant[a]!=null,sc=(st.stand[me]||0)+' – '+(st.stand[a]||0);
- b.innerHTML='<span>🦉</span><b>'+(ik&&zij?'Dierenvraag: bekijk de uitslag':st.ronde&&!ik&&!zij?'Extra dierenvraag':ik?'Wacht op '+esc(naamVan(a))+'…':zij?esc(naamVan(a))+' heeft geantwoord, nu jij!':'Dierenvraag van vandaag')+'</b>'+(!ik?'<span class="nieuw">nieuw</span>':'')+'<span class="stand">'+sc+'</span>';
+ const nieuw=!ik||(zij&&ls.get('oo-duel-gezien')!==st.key);
+ b.querySelector('.stip').hidden=!nieuw;
+ b.setAttribute('aria-label','Dierenvraag, stand '+sc+(nieuw?', er is iets nieuws':''));
  b.hidden=false;
  if($('#dlgDuel').open)toonDuel(st);
 }
 function toonDuel(st){
+ if(st.ant[me]!=null&&st.ant[anderen()[0]]!=null){ls.set('oo-duel-gezien',st.key);const sp=$('#duelBalk .stip');if(sp)sp.hidden=true}
  const q=st.q,a=anderen()[0],ik=st.ant[me],zij=st.ant[a],el=$('#duelInhoud');
  const fmt=x=>q.a?esc(q.a[x]??'?'):esc(q.e?Number(x).toLocaleString('nl-NL'):String(x))+(q.e?' '+esc(q.e):'');
  let h=(st.ronde?'<p class="klein">Extra vraag '+st.ronde+'</p>':'')+'<p class="vraag">'+esc(q.v)+'</p>';
