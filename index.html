@@ -109,6 +109,7 @@ body{overscroll-behavior:none}
 .btn.klaar:disabled{opacity:.75}
 .recrow{display:flex;gap:6px;margin-top:10px}.recrow .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);padding:0 12px;white-space:nowrap}.recrow .btn:not(.icon){flex:1 1 auto}.recrow .btn.icon{min-height:44px;width:44px;flex:none;font-size:24px;color:var(--mute)}
 #recNote{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.ahl.ander{background:var(--mute)}
 .ahl{display:inline-block;font:800 10px/1 Figtree,sans-serif;font-style:normal;color:#fff;background:#00a0e2;border-radius:5px;padding:4px 5px;margin-left:8px;vertical-align:2px;cursor:pointer}
 .btn.msgb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:420px){.top{gap:6px;padding:10px}h1{font-size:24px;overflow:hidden}h1 small{font-size:13px}.ib{min-width:38px;height:40px;padding:0 6px}.ib.txt{font-size:14px}}
@@ -221,8 +222,8 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <h2 id="menuDay"></h2>
   <p>Wat eten we?</p>
   <input class="in dish" id="menuIn" maxlength="80" autocomplete="off" placeholder="bijv. stamppot">
-  <div class="recrow"><button class="btn" id="recPaste" type="button">Plak AH-recept</button><a class="btn" id="recOpen" target="_blank" rel="noopener" hidden>Recept openen</a><button class="btn icon" id="recDel" type="button" hidden aria-label="Recept weghalen" title="Recept weghalen">×</button></div>
-  <p class="fl" id="recNote">In de AH-app: Delen → Kopieer. Tik daarna hier op Plak AH-recept.</p>
+  <div class="recrow"><button class="btn" id="recPaste" type="button">Plak recept</button><a class="btn" id="recOpen" target="_blank" rel="noopener" hidden>Recept openen</a><button class="btn icon" id="recDel" type="button" hidden aria-label="Recept weghalen" title="Recept weghalen">×</button></div>
+  <p class="fl" id="recNote"></p>
   <div class="row"><button class="btn" value="cancel" type="submit" formnovalidate>Annuleren</button><button class="btn pri" value="ok" type="submit">Opslaan</button></div>
  </form>
 </dialog>
@@ -307,7 +308,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <p>De geheime instellingen blijven gewoon staan.</p>
  </details>
  <details><summary>Recept van AH bij een gerecht</summary>
-  <p>Zie je een recept in de AH-app: tik op Delen → Kopieer. Tik in Weekmenu op de dag en op Plak AH-recept. De link en de naam van het gerecht worden ingevuld; tik op Opslaan. In het rooster staat dan "AH recept" bij die dag; tik erop om het recept te openen, en zet in de AH-app de ingrediënten op je lijstje. Alleen links van ah.nl worden bewaard.</p>
+  <p>Zie je een recept in de AH-app: tik op Delen → Kopieer. Tik in Weekmenu op de dag en dan op Plak recept (of plak in het vak). De link en een korte naam van het gerecht worden ingevuld; tik op Opslaan. In het rooster staat dan "AH recept" bij die dag; tik erop om het recept te openen, en zet in de AH-app de ingrediënten op je lijstje.</p>
 </details>
 <details><summary>Eten is klaar</summary>
   <p>Wie kookt zet in Instellingen (⚙︎) het vinkje "Ik kook" aan. Dan staat onderaan de knop Eten is klaar. Eén tik en iedereen die vandaag thuis eet (of nog niets heeft ingevuld) krijgt een melding. Wie later komt hoort dat zijn bord apart staat; wie niet mee-eet krijgt niets. In de berichten komt een regel dat het eten klaar is.</p>
@@ -380,7 +381,9 @@ const DEFAULTS={4:'Diepvries',6:'Pastasalade'};
 // menu uit de agenda (afspraak met 3+ gezinsleden), alleen als er zelf niets is ingevuld
 const calTOf=d=>{if(Object.prototype.hasOwnProperty.call(menu,d)||calWk!==wk)return '';const v=calTit[ymd(addDays(week,d))];return typeof v==='string'?v.slice(0,60):''};
 /* recept-link bij AH (alleen ah.nl-links) */
-const ahUrl=u=>{try{const x=new URL(String(u||'').trim());return x.protocol==='https:'&&/(^|\.)ah\.nl$/.test(x.hostname)?x.href:''}catch(e){return ''}};
+// elke https-link mag (AH deelt soms via allerhande.nl of een korte link)
+const ahUrl=u=>{try{const x=new URL(String(u||'').trim().replace(/[).,;!?]+$/,''));return x.protocol==='https:'?x.href:''}catch(e){return ''}};
+const isAh=u=>{try{return /(^|\.)(ah|allerhande)\.nl$|(^|\.)ah\.app\.link$/.test(new URL(u).hostname)}catch(e){return false}};
 const recOf=d=>ahUrl(rec[d]);
 const dishOf=d=>Object.prototype.hasOwnProperty.call(menu,d)?String(menu[d]??''):(DEFAULTS[d]||'');
 const note=t=>{$('#note').textContent=t||''};
@@ -470,7 +473,7 @@ function render(){
   const date=addDays(week,d),isT=ymd(date)===today;if(isT)todayIdx=d;
   const t=isT?' today':'',calT=calTOf(d),dish=calT?'':dishOf(d);
   let n=0,open=0;for(const m of members){const s=eff(d,m.id);if(s==='thuis'||s==='laat')n++;else if(!s)open++}openAll+=open;
-  h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b>${DAYS[d].slice(0,2)} ${date.getDate()}${!calT&&dish&&recOf(d)?`<i class="ahl" data-rec="${d}" role="link" aria-label="Recept openen bij AH">AH recept</i>`:''}</b>${calT?`<span class="calm" title="Uit de gezinsagenda"><i aria-hidden="true">📅</i>${esc(calT)}</span>`:dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
+  h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b>${DAYS[d].slice(0,2)} ${date.getDate()}${!calT&&dish&&recOf(d)?`<i class="ahl${isAh(recOf(d))?'':' ander'}" data-rec="${d}" role="link" aria-label="Recept openen">${isAh(recOf(d))?'AH recept':'Recept'}</i>`:''}</b>${calT?`<span class="calm" title="Uit de gezinsagenda"><i aria-hidden="true">📅</i>${esc(calT)}</span>`:dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
   h+=`<div class="cnt${t}"><b>${members.length?n:'–'}</b>${open&&members.length?`<i>+${open} ?</i>`:''}</div>`;
   h+=members.map(m=>{const s=eff(d,m.id),c=!st(d,m.id)&&s?' cal':'';return `<button class="st${t}${m.id===me?' mine':''}${c}" data-d="${d}" data-m="${esc(m.id)}" data-v="${s}" aria-label="${esc(m.name)} ${DAYS[d].toLowerCase()}: ${s||'onbekend'}${c?' (automatisch)':''}"${c?' title="Automatisch (agenda of standaard)"':''}><span>${SYM[s]}</span></button>`}).join('');
  }
@@ -585,16 +588,33 @@ $('#grid').addEventListener('click',e=>{
  if(c){editDay=+c.dataset.day;$('#menuDay').textContent=`${DAYS[editDay]} ${fmt(addDays(week,editDay))}`;$('#menuIn').value=calTOf(editDay)||dishOf(editDay);editRec=recOf(editDay);renderRec('');$('#dlgMenu').showModal();if(!editRec)$('#menuIn').focus()}
 });
 let editRec='';
-function renderRec(msg){const o=$('#recOpen');o.hidden=!editRec;if(editRec)o.href=editRec;$('#recDel').hidden=!editRec;$('#recPaste').textContent=editRec?'Ander recept':'Plak AH-recept';
- $('#recNote').textContent=msg||(editRec?'':'In de AH-app: Delen → Kopieer. Tik daarna hier op Plak AH-recept.')}
+function renderRec(msg){const o=$('#recOpen');o.hidden=!editRec;if(editRec)o.href=editRec;$('#recDel').hidden=!editRec;$('#recPaste').textContent=editRec?'Ander recept':'Plak recept';
+ $('#recNote').textContent=msg||(editRec?'':'Recept erbij? Kopieer het in de AH-app (Delen → Kopieer) en tik hier op Plak recept, of plak het gewoon in het vak.')}
 // naam van het gerecht uit de link: …/allerhande/recept/R-R1192638/romige-pasta-met-spinazie
 function naamUitLink(u){try{const seg=new URL(u).pathname.split('/').filter(Boolean).pop()||'';if(/^R-R?\d+$/i.test(seg)||!/[a-z]/i.test(seg))return '';const t=decodeURIComponent(seg).replace(/-/g,' ').trim();return (t.charAt(0).toUpperCase()+t.slice(1)).slice(0,80)}catch(e){return ''}}
+// korte naam: weg met "Bekijk dit recept…:" ervoor en "| Allerhande" erachter; lange namen afkappen vóór " met ", " en ", "," of " op "
+function kortNaam(t){
+ let n=String(t||'').replace(/\s+/g,' ').trim();
+ n=n.replace(/^[^:]{0,60}(recept|allerhande|ah)[^:]{0,40}:\s*/i,'').replace(/\s*[|·–-]\s*(allerhande|albert heijn|ah)\s*$/i,'').replace(/^["'“”‘’]+|["'“”‘’:\s]+$/g,'').trim();
+ if(n.length>28){const m=n.slice(8).search(/ met | en | op |, | in /i);if(m>=0)n=n.slice(0,m+8)}
+ if(n.length>40)n=n.slice(0,40).replace(/\s+\S*$/,'');
+ return n.charAt(0).toUpperCase()+n.slice(1);
+}
+// verwerk gekopieerde tekst: zoek de link, maak er een korte naam bij
+function verwerkRecept(t){
+ t=String(t||'');const m=t.match(/https?:\/\/[^\s"'<>]+/);const u=m?ahUrl(m[0]):'';
+ if(!u)return false;
+ const n=kortNaam(t.slice(0,m.index))||kortNaam(naamUitLink(u));
+ editRec=u;if(n)$('#menuIn').value=n;
+ renderRec(n?'Recept en naam ingevuld. Pas de naam aan als je wilt en tik op Opslaan.':'Recept toegevoegd. Vul de naam in en tik op Opslaan.');
+ return true;
+}
 $('#recPaste').onclick=async()=>{
- let t='';try{t=await navigator.clipboard.readText()}catch(e){renderRec('Plakken mocht niet. Probeer het nog eens en tik op Plakken.');return}
- const m=String(t||'').match(/https?:\/\/[^\s"'<>]+/g)||[];const u=m.map(ahUrl).find(Boolean)||'';
- if(!u){renderRec('Geen AH-link op het klembord. Tik in de AH-app op Delen → Kopieer en probeer het opnieuw.');return}
- editRec=u;const n=naamUitLink(u);if(n)$('#menuIn').value=n;renderRec(n?'Recept en naam ingevuld. Tik op Opslaan.':'Recept toegevoegd. Vul eventueel de naam in en tik op Opslaan.');
+ let t='';try{t=await navigator.clipboard.readText()}catch(e){renderRec('Plakken mocht niet. Tik nog eens op Plak recept en dan op Plakken.');return}
+ if(!verwerkRecept(t))renderRec('Geen link op het klembord. Tik in de AH-app op Delen → Kopieer en probeer het opnieuw.');
 };
+// plakken in het vak zelf werkt ook: link eruit halen (anders kapt het vak de tekst af)
+$('#menuIn').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData)?.getData('text')||'';if(/https?:\/\//.test(t)){e.preventDefault();verwerkRecept(t)}});
 $('#recDel').onclick=()=>{editRec='';renderRec('Recept weggehaald. Tik op Opslaan.')};
 $('#dlgMenu').addEventListener('close',()=>{if($('#dlgMenu').returnValue!=='ok')return;
  const nr=$('#menuIn').value.trim()?editRec:'';if(nr!==recOf(editDay)){if(nr)rec[editDay]=nr;else delete rec[editDay];api.setRec(wk,editDay,nr||null);render()}
@@ -788,7 +808,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11g';
+const APP_VERSION='2026-12-11h';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
