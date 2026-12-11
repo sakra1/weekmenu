@@ -14,7 +14,7 @@ self.addEventListener('push', e => {
   const titel = proef ? 'Weekmenu' : d.titel ? (aanw ? '🍽️ ' : '💬 ') + d.titel : 'Weekmenu';
   e.waitUntil(self.registration.showNotification(titel, {
     body: d.tekst || 'Nieuw bericht in het weekmenu',
-    icon: 'icon-180.png?v=2',
+    icon: 'icon-180.png?v=3',
     vibrate: [200, 100, 200],
     tag: proef ? 'weekmenu-test' : undefined,
     data: { chat: !d.test }
