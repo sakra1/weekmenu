@@ -56,7 +56,9 @@ header small .sym{height:.85em;vertical-align:-.5px;margin-right:5px}
 .me .bub.emo{color:var(--ink)}
 .meta{float:right;margin:6px 0 -4px 10px;font-size:11.5px;opacity:.75;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
 .meta svg{width:16px;height:11px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.meta .gel{color:#9fd8ff;opacity:1}
+.meta .gel{color:#7ff0ff;opacity:1}
+.me .bub:not(.emo) .meta:has(.gel){opacity:1}
+.me .bub:not(.emo) .meta .gel svg{stroke-width:2.3;filter:drop-shadow(0 0 1.5px rgba(0,40,90,.55))}
 .they .meta .gel,.emo .meta .gel{color:var(--blue)}
 .quote{display:block;border-left:3px solid currentColor;padding:3px 8px;margin:0 0 5px;border-radius:6px;background:rgba(0,0,0,.08);font-size:14px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;cursor:pointer;text-align:left;border-top:0;border-right:0;border-bottom:0;color:inherit;width:100%}
 .quote b{display:block;font-size:12.5px}
@@ -279,7 +281,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11p';
+const APP_VERSION='2026-12-11q';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
