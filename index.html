@@ -107,6 +107,9 @@ body{overscroll-behavior:none}
 .btn.klaar{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1 1 auto;min-height:52px;font-size:17px;padding:0 14px;white-space:nowrap}
 .btn.klaar svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btn.klaar:disabled{opacity:.75}
+.recrow{display:flex;gap:6px;margin-top:10px}.recrow .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);padding:0 12px;white-space:nowrap}.recrow .btn:not(.icon){flex:1 1 auto}.recrow .btn.icon{min-height:44px;width:44px;flex:none;font-size:24px;color:var(--mute)}
+#recNote{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.ahl{display:inline-block;font:800 10px/1 Figtree,sans-serif;font-style:normal;color:#fff;background:#00a0e2;border-radius:5px;padding:4px 5px;margin-left:8px;vertical-align:2px;cursor:pointer}
 .btn.msgb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:420px){.top{gap:6px;padding:10px}h1{font-size:24px;overflow:hidden}h1 small{font-size:13px}.ib{min-width:38px;height:40px;padding:0 6px}.ib.txt{font-size:14px}}
 @media(max-width:380px){h1{font-size:21px}}
@@ -218,6 +221,8 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <h2 id="menuDay"></h2>
   <p>Wat eten we?</p>
   <input class="in dish" id="menuIn" maxlength="80" autocomplete="off" placeholder="bijv. stamppot">
+  <div class="recrow"><button class="btn" id="recPaste" type="button">Plak AH-recept</button><a class="btn" id="recOpen" target="_blank" rel="noopener" hidden>Recept openen</a><button class="btn icon" id="recDel" type="button" hidden aria-label="Recept weghalen" title="Recept weghalen">×</button></div>
+  <p class="fl" id="recNote">In de AH-app: Delen → Kopieer. Tik daarna hier op Plak AH-recept.</p>
   <div class="row"><button class="btn" value="cancel" type="submit" formnovalidate>Annuleren</button><button class="btn pri" value="ok" type="submit">Opslaan</button></div>
  </form>
 </dialog>
@@ -301,7 +306,10 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   </ol>
   <p>De geheime instellingen blijven gewoon staan.</p>
  </details>
- <details><summary>Eten is klaar</summary>
+ <details><summary>Recept van AH bij een gerecht</summary>
+  <p>Zie je een recept in de AH-app: tik op Delen → Kopieer. Tik in Weekmenu op de dag en op Plak AH-recept. De link en de naam van het gerecht worden ingevuld; tik op Opslaan. In het rooster staat dan "AH recept" bij die dag; tik erop om het recept te openen, en zet in de AH-app de ingrediënten op je lijstje. Alleen links van ah.nl worden bewaard.</p>
+</details>
+<details><summary>Eten is klaar</summary>
   <p>Wie kookt zet in Instellingen (⚙︎) het vinkje "Ik kook" aan. Dan staat onderaan de knop Eten is klaar. Eén tik en iedereen die vandaag thuis eet (of nog niets heeft ingevuld) krijgt een melding. Wie later komt hoort dat zijn bord apart staat; wie niet mee-eet krijgt niets. In de berichten komt een regel dat het eten klaar is.</p>
 </details>
 <details><summary>Meldingen bij nieuwe berichten</summary>
@@ -371,12 +379,15 @@ const WEEK_MS=7*24*3600*1000;
 const DEFAULTS={4:'Diepvries',6:'Pastasalade'};
 // menu uit de agenda (afspraak met 3+ gezinsleden), alleen als er zelf niets is ingevuld
 const calTOf=d=>{if(Object.prototype.hasOwnProperty.call(menu,d)||calWk!==wk)return '';const v=calTit[ymd(addDays(week,d))];return typeof v==='string'?v.slice(0,60):''};
+/* recept-link bij AH (alleen ah.nl-links) */
+const ahUrl=u=>{try{const x=new URL(String(u||'').trim());return x.protocol==='https:'&&/(^|\.)ah\.nl$/.test(x.hostname)?x.href:''}catch(e){return ''}};
+const recOf=d=>ahUrl(rec[d]);
 const dishOf=d=>Object.prototype.hasOwnProperty.call(menu,d)?String(menu[d]??''):(DEFAULTS[d]||'');
 const note=t=>{$('#note').textContent=t||''};
 const cnote=t=>{$('#cnote').textContent=t||''};
 
 let week=fridayOf(new Date()),wk=ymd(week),code='';
-let members=[],menu={},att={},api=null,unsubWeek=null,editDay=0,armed=null;
+let members=[],menu={},att={},rec={},api=null,unsubWeek=null,editDay=0,armed=null;
 
 /* ---------- gezinscode uit de link, of eerder bewaard ---------- */
 const CODE_RE=/^[a-z0-9]{24,64}$/;
@@ -406,9 +417,10 @@ async function firebaseApi(cfg,code){
   watchMembers(cb){F.onSnapshot(fam,{includeMetadataChanges:true},s=>{ok(s);const dt=s.data()||{},m=dt.members||{};cb(Object.entries(m).filter(([,v])=>v).map(([id,v])=>({id,...v})),dt)},fail)},
   setAgenda(url){merge(fam,{agendaUrl:url||F.deleteField()})},
   setEtenstijd(t,e){merge(fam,{etenstijd:t||F.deleteField(),etenstijdTot:e||F.deleteField()})},
-  watchWeek(k,cb){return F.onSnapshot(wref(k),{includeMetadataChanges:true},s=>{ok(s);const d=s.data()||{};cb(d.menu||{},d.att||{})},fail)},
+  watchWeek(k,cb){return F.onSnapshot(wref(k),{includeMetadataChanges:true},s=>{ok(s);const d=s.data()||{};cb(d.menu||{},d.att||{},d.rec||{})},fail)},
   setMenu(k,d,dish){merge(wref(k),{menu:{[d]:dish===null?F.deleteField():dish}})},
   setAtt(k,d,m,s){merge(wref(k),{att:{[d+'_'+m]:s||F.deleteField()}})},
+  setRec(k,d,u){merge(wref(k),{rec:{[d]:u||F.deleteField()}})},
   saveMember(id,v){merge(fam,{members:{[id]:v}})},
   delMember(id){merge(fam,{members:{[id]:F.deleteField()}})},
   setPush(id,v){return F.setDoc(fam,{push:{[id]:v||F.deleteField()}},{merge:true})},
@@ -423,11 +435,12 @@ function localApi(){
  const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
  const W=k=>S.weeks[k]=S.weeks[k]||{menu:{},att:{}};
  const emitM=()=>fm&&fm(Object.entries(S.members).map(([id,v])=>({id,...v})),{agendaUrl:S.agendaUrl,etenstijd:S.etenstijd,etenstijdTot:S.etenstijdTot});
- const emitW=()=>{if(fw){const w=S.weeks[cur]||{};fw(w.menu||{},w.att||{})}};
+ const emitW=()=>{if(fw){const w=S.weeks[cur]||{};fw(w.menu||{},w.att||{},w.rec||{})}};
  return{
   watchMembers(cb){fm=cb;emitM()},
   watchWeek(k,cb){cur=k;fw=cb;emitW();return()=>{fw=null}},
   setMenu(k,d,v){if(v===null)delete W(k).menu[d];else W(k).menu[d]=v;save();emitW()},
+  setRec(k,d,u){const w=W(k);w.rec=w.rec||{};if(u)w.rec[d]=u;else delete w.rec[d];save();emitW()},
   setAtt(k,d,m,s){if(s)W(k).att[d+'_'+m]=s;else delete W(k).att[d+'_'+m];save();emitW()},
   saveMember(id,v){S.members[id]={...(S.members[id]||{}),...v};save();emitM()},
   setAgenda(url){if(url)S.agendaUrl=url;else delete S.agendaUrl;save();emitM()},
@@ -457,7 +470,7 @@ function render(){
   const date=addDays(week,d),isT=ymd(date)===today;if(isT)todayIdx=d;
   const t=isT?' today':'',calT=calTOf(d),dish=calT?'':dishOf(d);
   let n=0,open=0;for(const m of members){const s=eff(d,m.id);if(s==='thuis'||s==='laat')n++;else if(!s)open++}openAll+=open;
-  h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b>${DAYS[d].slice(0,2)} ${date.getDate()}</b>${calT?`<span class="calm" title="Uit de gezinsagenda"><i aria-hidden="true">📅</i>${esc(calT)}</span>`:dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
+  h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b>${DAYS[d].slice(0,2)} ${date.getDate()}${!calT&&dish&&recOf(d)?`<i class="ahl" data-rec="${d}" role="link" aria-label="Recept openen bij AH">AH recept</i>`:''}</b>${calT?`<span class="calm" title="Uit de gezinsagenda"><i aria-hidden="true">📅</i>${esc(calT)}</span>`:dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
   h+=`<div class="cnt${t}"><b>${members.length?n:'–'}</b>${open&&members.length?`<i>+${open} ?</i>`:''}</div>`;
   h+=members.map(m=>{const s=eff(d,m.id),c=!st(d,m.id)&&s?' cal':'';return `<button class="st${t}${m.id===me?' mine':''}${c}" data-d="${d}" data-m="${esc(m.id)}" data-v="${s}" aria-label="${esc(m.name)} ${DAYS[d].toLowerCase()}: ${s||'onbekend'}${c?' (automatisch)':''}"${c?' title="Automatisch (agenda of standaard)"':''}><span>${SYM[s]}</span></button>`}).join('');
  }
@@ -487,7 +500,7 @@ function renderFam(){
 function openWeek(){
  wk=ymd(week);menu={};att={};
  if(unsubWeek)unsubWeek();
- unsubWeek=api.watchWeek(wk,(m,a)=>{menu=m;att=a;render()});
+ unsubWeek=api.watchWeek(wk,(m,a,rc)=>{menu=m;att=a;rec=rc||{};render()});
  render();
  loadCal();
 }
@@ -566,10 +579,26 @@ $('#confNo').onclick=()=>{pending=null;$('#dlgConf').close()};
 $('#grid').addEventListener('click',e=>{
  const b=e.target.closest('.st');
  if(b){tapCell(+b.dataset.d,b.dataset.m);return}
+ const a=e.target.closest('.ahl');
+ if(a){const u=recOf(+a.dataset.rec);if(u){const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';l.click()}return}
  const c=e.target.closest('.dayc');
- if(c){editDay=+c.dataset.day;$('#menuDay').textContent=`${DAYS[editDay]} ${fmt(addDays(week,editDay))}`;$('#menuIn').value=calTOf(editDay)||dishOf(editDay);$('#dlgMenu').showModal();$('#menuIn').focus()}
+ if(c){editDay=+c.dataset.day;$('#menuDay').textContent=`${DAYS[editDay]} ${fmt(addDays(week,editDay))}`;$('#menuIn').value=calTOf(editDay)||dishOf(editDay);editRec=recOf(editDay);renderRec('');$('#dlgMenu').showModal();if(!editRec)$('#menuIn').focus()}
 });
-$('#dlgMenu').addEventListener('close',()=>{if($('#dlgMenu').returnValue!=='ok')return;const v=$('#menuIn').value.trim(),def=DEFAULTS[editDay]||'';if(v&&v===calTOf(editDay))return;if(dishOf(editDay)!==v){const nv=(v===def||(!v&&!def))?null:v;if(nv===null)delete menu[editDay];else menu[editDay]=nv;render();api.setMenu(wk,editDay,nv)}});
+let editRec='';
+function renderRec(msg){const o=$('#recOpen');o.hidden=!editRec;if(editRec)o.href=editRec;$('#recDel').hidden=!editRec;$('#recPaste').textContent=editRec?'Ander recept':'Plak AH-recept';
+ $('#recNote').textContent=msg||(editRec?'':'In de AH-app: Delen → Kopieer. Tik daarna hier op Plak AH-recept.')}
+// naam van het gerecht uit de link: …/allerhande/recept/R-R1192638/romige-pasta-met-spinazie
+function naamUitLink(u){try{const seg=new URL(u).pathname.split('/').filter(Boolean).pop()||'';if(/^R-R?\d+$/i.test(seg)||!/[a-z]/i.test(seg))return '';const t=decodeURIComponent(seg).replace(/-/g,' ').trim();return (t.charAt(0).toUpperCase()+t.slice(1)).slice(0,80)}catch(e){return ''}}
+$('#recPaste').onclick=async()=>{
+ let t='';try{t=await navigator.clipboard.readText()}catch(e){renderRec('Plakken mocht niet. Probeer het nog eens en tik op Plakken.');return}
+ const m=String(t||'').match(/https?:\/\/[^\s"'<>]+/g)||[];const u=m.map(ahUrl).find(Boolean)||'';
+ if(!u){renderRec('Geen AH-link op het klembord. Tik in de AH-app op Delen → Kopieer en probeer het opnieuw.');return}
+ editRec=u;const n=naamUitLink(u);if(n)$('#menuIn').value=n;renderRec(n?'Recept en naam ingevuld. Tik op Opslaan.':'Recept toegevoegd. Vul eventueel de naam in en tik op Opslaan.');
+};
+$('#recDel').onclick=()=>{editRec='';renderRec('Recept weggehaald. Tik op Opslaan.')};
+$('#dlgMenu').addEventListener('close',()=>{if($('#dlgMenu').returnValue!=='ok')return;
+ const nr=$('#menuIn').value.trim()?editRec:'';if(nr!==recOf(editDay)){if(nr)rec[editDay]=nr;else delete rec[editDay];api.setRec(wk,editDay,nr||null);render()}
+ const v=$('#menuIn').value.trim(),def=DEFAULTS[editDay]||'';if(v&&v===calTOf(editDay))return;if(dishOf(editDay)!==v){const nv=(v===def||(!v&&!def))?null:v;if(nv===null)delete menu[editDay];else menu[editDay]=nv;render();api.setMenu(wk,editDay,nv)}});
 /* ---------- berichten ---------- */
 let msgs=[],showAll=false,me='';
 try{me=localStorage.getItem('weekmenu-ik')||''}catch(e){}
@@ -759,7 +788,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11f';
+const APP_VERSION='2026-12-11g';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
