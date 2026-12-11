@@ -224,7 +224,7 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
 
  <details id="werkerBlok">
   <summary>Koppeling voor meldingen <span id="werkerStatus"></span></summary>
-  <p class="klein" id="werkerOk">✓ Gekoppeld. Je hoeft hier niets meer te doen. <button class="btn" id="werkerWijzig" style="padding:4px 10px;font-size:13px">Wijzigen</button></p>
+  <p class="klein" id="werkerOk">✓ De Weekmenu-link is al opgeslagen. Je hoeft hier niets meer te doen. <button class="btn" id="werkerWijzig" style="padding:4px 10px;font-size:13px">Wijzigen</button></p>
   <div id="werkerInvoer">
   <p class="klein">Plak hier één keer je <b>Weekmenu-link</b>; de meldingen gaan via dezelfde koppeling bij Cloudflare. Dit hoeft maar op één telefoon.</p>
   <input class="veld" id="werkerIn" placeholder="Weekmenu-link" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -550,7 +550,7 @@ function renderPush(msg){
  const b=$('#pushBtn'),t=$('#pushTest'),n=$('#pushNote');
  const kan=pushKan();b.hidden=!kan||!werker;t.hidden=!kan||!pushAan()||!werker;b.disabled=t.disabled=pushBusy;
  b.textContent=pushAan()?'Uitzetten':'🔔 Meldingen aan';
- $('#werkerStatus').textContent=werker?'✓ gekoppeld':'(nog niet ingesteld)';
+ $('#werkerStatus').textContent=werker?'✓ link al opgeslagen':'(nog niet ingesteld)';
  if(!renderPush.wijzig){$('#werkerOk').hidden=!werker;$('#werkerInvoer').hidden=!!werker}
  if(!werker||!renderPush.gezien){$('#werkerBlok').open=!werker&&kan;renderPush.gezien=true}
  $('#tipMeld').hidden=!kan||pushAan()||!werker||ls.get('oo-tipmeld')==='1'||!pushChecked;
