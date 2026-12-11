@@ -241,6 +241,12 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
   <p class="klein">Tik bij de persoon die ook jij bent op <i>Dat ben ik ook</i>.</p>
   <div class="wie" id="personen"></div>
  </details>
+ <details id="regelsBlok">
+  <summary>Alleen ons gesprek in Firebase</summary>
+  <p class="klein">Zorg dat alleen jullie gesprek berichten kan opslaan in jouw Firebase. Tik op de knop, open daarna <b>console.firebase.google.com</b> → Firestore Database → <i>Rules</i>, selecteer alles, plak en tik op <i>Publish</i>. Hierin staat jullie geheime gesprekscode, dus zet deze tekst nergens anders neer.</p>
+  <div class="knoppen"><button class="btn" id="regelsBtn">Kopieer Firebase-regels</button></div>
+  <p class="klein" id="regelsNote"></p>
+ </details>
  <details>
   <summary>Hoe werkt het?</summary>
   <p class="klein">Berichten en foto's worden op je telefoon versleuteld. De sleutel zit in de koppellink en staat alleen op jullie telefoons; Firebase en Cloudflare zien alleen onleesbare tekst.</p>
@@ -268,7 +274,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11m';
+const APP_VERSION='2026-12-11n';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -639,6 +645,20 @@ $('#instBtn').onclick=()=>{
 };
 $('#instNaam').onchange=()=>{const n=$('#instNaam').value.trim().slice(0,30);if(n)bewaarMij(n,kleurVan(me)).catch(fout)};
 $('#instDicht').onclick=()=>$('#dlgInst').close();
+// Firebase-regels met jullie gesprekscode erin (de versie op GitHub heeft een lege plek)
+const REGELS_PLEK='VUL-HIER-JE-GESPREKSCODE-IN';
+let regelsTekst=null;
+const haalRegels=()=>fetch('../firestore.rules?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{if(!t.includes(REGELS_PLEK))throw new Error('plek');return t.replace("'"+REGELS_PLEK+"'","'"+code+"'")});
+$('#regelsBlok').addEventListener('toggle',()=>{if($('#regelsBlok').open&&!regelsTekst)haalRegels().then(t=>regelsTekst=t).catch(()=>{})});
+$('#regelsBtn').onclick=async()=>{
+ const n=$('#regelsNote');
+ try{
+  if(regelsTekst)await navigator.clipboard.writeText(regelsTekst);
+  else if(window.ClipboardItem)await navigator.clipboard.write([new ClipboardItem({'text/plain':haalRegels().then(t=>{regelsTekst=t;return new Blob([t],{type:'text/plain'})})})]);
+  else{regelsTekst=await haalRegels();await navigator.clipboard.writeText(regelsTekst)}
+  n.textContent='Gekopieerd. Plak het nu in Firebase bij Rules en tik op Publish.';
+ }catch(e){console.error(e);n.textContent='Kopiëren lukte niet. Probeer het nog een keer.'}
+};
 async function deel(){const u=linkVan();if(navigator.share){try{await navigator.share({title:'Onder ons',text:'Onze eigen berichtenapp. Open deze link en zet hem op je beginscherm:',url:u});return true}catch(e){if(e&&e.name==='AbortError')return true}}return kopie()}
 async function kopie(){try{await navigator.clipboard.writeText(linkVan());$('#deelNote').textContent='Gekopieerd.';return true}catch(e){$('#deelNote').textContent=linkVan();return false}}
 $('#deelBtn').onclick=deel;$('#kopieBtn').onclick=kopie;
