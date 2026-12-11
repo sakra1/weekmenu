@@ -39,7 +39,7 @@ header .ti{flex:1;min-width:0}
 header h1{margin:0;font-size:19px;line-height:1.15;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header small{display:block;font-size:13px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header small:empty{display:none}
-header small .sym{height:.85em;vertical-align:-.5px;margin-right:5px}
+header h1 .sym{height:.62em;vertical-align:1px;margin-left:8px}
 .ib{min-width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:20px;cursor:pointer}
 .ib.gear{width:46px;height:46px;display:grid;place-items:center;padding:0}
 .ib.gear svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -331,7 +331,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12f';
+const APP_VERSION='2026-12-12g';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -477,11 +477,11 @@ function render(){
 let plakOnder=false,meerGeladen=false;
 function renderKop(){
  const a=anderen();const naam=a.map(naamVan).join(' & ')||'Onder ons';
- $('#titel').textContent=naam;const af=a.length&&leden[a[0]].foto;$('#av').textContent=af?'':(a.length?[...naamVan(a[0])][0].toUpperCase():'');
+ $('#titel').innerHTML=esc(naam)+(trouwdag&&a.length?'<img class="sym" src="symbool.png" alt="">':'');const af=a.length&&leden[a[0]].foto;$('#av').textContent=af?'':(a.length?[...naamVan(a[0])][0].toUpperCase():'');
  $('#av').setAttribute('style',a.length?'background-color:'+kleurVan(a[0])+(af?';background-image:url('+af+')':''):'background:rgba(255,255,255,.22) url(symbool.png) center/72% no-repeat');
  const nu=Date.now(),tikt=a.filter(id=>nu-(typt[id]||0)<7000);
  const tt=!tikt.length&&trouwTekst();
- if(tt)$('#sub').innerHTML='<img class="sym" src="symbool.png" alt="">'+esc(tt);
+ if(tt)$('#sub').textContent=tt;
  else $('#sub').textContent=tikt.length?'typt…':(a.length?'':'Wacht op je partner…');
  if(tt&&tt.startsWith('Vandaag')&&!document.hidden&&!document.querySelector('dialog[open]')){const k=BK+'feest-'+new Date().toDateString();if(!ls.get(k)){ls.set(k,'1');setTimeout(feest,600)}}
  clearTimeout(renderKop.t);if(tikt.length)renderKop.t=setTimeout(renderKop,2000);
@@ -493,7 +493,7 @@ function trouwTekst(){
  const [y,m,d]=trouwdag.split('-').map(Number),nu=new Date(),van=new Date(nu.getFullYear(),nu.getMonth(),nu.getDate());
  let jaar=van.getFullYear(),dag=new Date(jaar,m-1,d);if(dag<van)dag=new Date(++jaar,m-1,d);
  const n=Math.round((dag-van)/864e5),j=jaar-y;if(j<1)return '';
- return n===0?'Vandaag '+j+' jaar getrouwd! 🎉':n===1?'Morgen '+j+' jaar getrouwd':'Nog '+n+' dagen tot '+j+' jaar 💍';
+ return n===0?'Vandaag '+j+' jaar getrouwd! 🎉':n===1?'Morgen '+j+' jaar getrouwd':'Over '+n+' dagen '+j+' jaar getrouwd';
 }
 setInterval(()=>{if(!$('#app').hidden)renderKop()},3600e3);
 /* ---------- dagelijkse dierenvraag ---------- */
