@@ -103,6 +103,10 @@ body{overscroll-behavior:none}
 .dot{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font-size:12px;font-weight:800;margin-left:6px;vertical-align:2px}
 .btn.msgb{position:relative;font-size:17px;padding:0 18px;min-height:52px}
 .btn.msgb{display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.acts.kok .btn.msgb{padding:0;aspect-ratio:1;justify-content:center}.acts.kok .btn.msgb .lbl{display:none}
+.btn.klaar{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1 1 auto;min-height:52px;font-size:17px;padding:0 14px;white-space:nowrap}
+.btn.klaar svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn.klaar:disabled{opacity:.75}
 .btn.msgb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:420px){.top{gap:6px;padding:10px}h1{font-size:24px;overflow:hidden}h1 small{font-size:13px}.ib{min-width:38px;height:40px;padding:0 6px}.ib.txt{font-size:14px}}
 @media(max-width:380px){h1{font-size:21px}}
@@ -183,7 +187,8 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  </div>
  <p class="who" id="who"></p>
  <div class="acts">
-  <button class="btn msgb" id="chatBtn" type="button" aria-label="Berichten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.3 9.3 0 0 1-3.6-.7L3 21l1.6-4.6A7.9 7.9 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg> Berichten<span class="dot hd2" id="dot" hidden></span></button>
+  <button class="btn msgb" id="chatBtn" type="button" aria-label="Berichten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.3 9.3 0 0 1-3.6-.7L3 21l1.6-4.6A7.9 7.9 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg> <span class="lbl">Berichten</span><span class="dot hd2" id="dot" hidden></span></button>
+  <button class="btn pri klaar" id="klaarBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg><span>Eten is klaar</span></button>
   <button class="btn icon set" id="setBtn" type="button" aria-label="Instellingen" title="Instellingen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   <button class="btn icon info" id="infoBtn" type="button" aria-label="Hoe werkt de app?" title="Hoe werkt de app?"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5"/><path d="M12 7.6h.01" stroke-width="2.6"/></svg></button>
  </div>
@@ -240,6 +245,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  <p>Dit geldt alleen voor deze telefoon.</p>
  <label class="fl" for="me">Wie ben jij?</label>
  <select class="in" id="me"></select>
+ <label class="chk" style="margin-top:12px"><input type="checkbox" id="kokChk"><span>Ik kook: laat op deze telefoon de knop <b>Eten is klaar</b> zien. Die stuurt iedereen die vandaag thuis eet een melding.</span></label>
  <div class="push" id="pushRow" hidden>
   <h3 class="sub">Meldingen</h3>
   <p id="pushNote"></p>
@@ -295,7 +301,10 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   </ol>
   <p>De geheime instellingen blijven gewoon staan.</p>
  </details>
- <details><summary>Meldingen bij nieuwe berichten</summary>
+ <details><summary>Eten is klaar</summary>
+  <p>Wie kookt zet in Instellingen (⚙︎) het vinkje "Ik kook" aan. Dan staat onderaan de knop Eten is klaar. Eén tik en iedereen die vandaag thuis eet (of nog niets heeft ingevuld) krijgt een melding. Wie later komt hoort dat zijn bord apart staat; wie niet mee-eet krijgt niets. In de berichten komt een regel dat het eten klaar is.</p>
+</details>
+<details><summary>Meldingen bij nieuwe berichten</summary>
   <p>Stuurt iemand een bericht (knop Berichten, linksonder), dan krijgen de anderen een melding op hun telefoon, ook als die op slot ligt (met geluid of trilling zoals je telefoon dat voor meldingen heeft ingesteld). Je eigen berichten geven geen melding.</p>
   <ul>
    <li><b>Aanzetten</b>, per telefoon: tik onderaan op ⚙︎ (Instellingen), kies wie je bent en tik op 🔔 Meldingen aan. Sta de meldingen toe. Je krijgt meteen een testmelding.</li>
@@ -689,6 +698,34 @@ $('#pushBtn').onclick=()=>pushAan()?pushUitschakelen():pushInschakelen();
 $('#pushAanw').addEventListener('change',e=>{if(pushAan())api.setPush(pushId,{w:e.target.checked}).catch(x=>console.error(x))});
 $('#setBtn').onclick=()=>{renderMe();renderPush();$('#dlgSet').showModal();document.activeElement&&document.activeElement.blur()};
 $('#setClose').onclick=()=>$('#dlgSet').close();
+
+/* ---------- eten is klaar ----------
+   Knop alleen op de telefoon van de kok (vinkje in Instellingen, per telefoon).
+   Stuurt een melding naar de telefoons van wie vandaag thuis eet of nog open staat;
+   wie later komt krijgt "je bord staat apart"; wie niet mee-eet krijgt niets.
+   Er komt ook een regel in de berichten. */
+let kok=false;try{kok=localStorage.getItem('weekmenu-kok')==='1'}catch(e){}
+function renderKok(){$('#klaarBtn').hidden=!kok;$('.acts').classList.toggle('kok',kok);$('#kokChk').checked=kok}
+$('#kokChk').addEventListener('change',e=>{kok=e.target.checked;try{localStorage.setItem('weekmenu-kok',kok?'1':'0')}catch(x){}renderKok()});
+let klaarBezig=false;
+$('#klaarBtn').onclick=async()=>{
+ if(klaarBezig)return;
+ if(!me||!members.some(m=>m.id===me)){kiesWie();return}
+ const b=$('#klaarBtn'),lbl=b.querySelector('span');klaarBezig=true;b.disabled=true;lbl.textContent='Versturen…';
+ // status van vandaag, alleen bekend als we deze week bekijken
+ const d=Math.round((new Date(ymd(new Date())+'T12:00')-new Date(wk+'T12:00'))/864e5);
+ const stat=m=>d>=0&&d<7?eff(d,m):'';
+ let n=0;
+ for(const [id,v] of Object.entries(pushDoc)){
+  if(!v||!v.e||v.m===me)continue;
+  const s=stat(v.m);if(s==='niet')continue;
+  pushStuur({naam:nameOf(me),tekst:s==='laat'?'Eten is klaar. Je bord staat apart!':'Eten is klaar! 🍽',alleen:id});n++;
+ }
+ const ok=await api.send(me,'🍽 Eten is klaar!');
+ lbl.textContent=ok?'Verstuurd ✓':'Lukte niet';
+ setTimeout(()=>{klaarBezig=false;b.disabled=false;lbl.textContent='Eten is klaar'},ok?20000:3000);
+};
+renderKok();
 
 /* melding als iemand de aanwezigheid voor vandaag, morgen of overmorgen verandert.
    We wachten even tot er niet meer wordt getikt (thuis → later → niet mee) en sturen dan
