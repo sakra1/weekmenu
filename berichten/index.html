@@ -108,6 +108,7 @@ dialog::backdrop{background:rgba(20,10,30,.45)}
 #dlgDuel .opties button.fout{border-color:#ef4444;background:color-mix(in srgb,#ef4444 14%,var(--card))}
 #dlgDuel .opties button small{display:block;color:var(--mute);font-size:12.5px;font-weight:400}
 #dlgDuel .schat{display:flex;gap:8px;align-items:center}
+#dlgDuel .schat .veld{flex:1;min-width:0;width:auto}#dlgDuel .schat span{flex:none;white-space:nowrap}#dlgDuel .schat .btn{flex:none}
 #dlgDuel .uitleg{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14.5px}
 #dlgDuel .scorebord{display:flex;justify-content:center;gap:18px;margin:14px 0 4px;font-size:15px}
 #dlgDuel .scorebord div{text-align:center}#dlgDuel .scorebord b{display:block;font-size:26px}
@@ -330,7 +331,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12e';
+const APP_VERSION='2026-12-12f';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
