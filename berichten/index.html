@@ -250,7 +250,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11d';
+const APP_VERSION='2026-12-11e';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -315,12 +315,13 @@ async function roomVerwerk(d){
  leden=l;gel=room.gel||{};ont=room.ont||{};typt=room.typt||{};pushDoc=room.push&&typeof room.push==='object'?room.push:{};
  const w=await decOf(room.w);werker=w&&typeof w.u==='string'?w.u:'';
 }
+watchRoom.nr=0;
 function watchRoom(cb){
  F.onSnapshot(roomRef,{includeMetadataChanges:true},async s=>{
   let d;
   if(!s.metadata.fromCache){d=s.data()||{};ls.set(BK+'room-'+code,JSON.stringify(d))}
   else{d=s.exists()?s.data():(JSON.parse(ls.get(BK+'room-'+code)||'null')||{})}
-  await roomVerwerk(d);cb();
+  const nr=++watchRoom.nr;await roomVerwerk(d);if(nr!==watchRoom.nr)return;cb();
  },e=>fout(e,'Het gesprek kon niet worden geladen.'));
 }
 
@@ -667,11 +668,14 @@ function toonWie(){
 $('#wieLijst').onclick=e=>{const b=e.target.closest('button');if(!b)return;me=b.dataset.id;ls.set('oo-me',me);syncPush();toonApp();markeer()};
 let nieuwGesprek=false;
 $('#wieBtn').onclick=async()=>{
+ if($('#wieBtn').disabled)return;
  const naam=$('#naamIn').value.trim().slice(0,30);if(!naam){$('#wieNote').textContent='Vul je naam in.';$('#naamIn').focus();return}
  const zelfde=Object.keys(leden).find(id=>leden[id].naam.trim().toLowerCase()===naam.toLowerCase());
  if(zelfde){me=zelfde;ls.set('oo-me',me);syncPush();toonApp();markeer();return}
+ // één keer aanmaken, ook als er twee keer snel op Klaar wordt getikt
+ $('#wieBtn').disabled=true;
  me='m'+rnd(12);ls.set('oo-me',me);
- try{await bewaarMij(naam,startKleur)}catch(e){fout(e,'Opslaan lukte niet. Controleer je verbinding.');$('#wieNote').textContent=$('#note').textContent;return}
+ bewaarMij(naam,startKleur).catch(e=>fout(e,'Opslaan lukte niet. Controleer je verbinding.')).finally(()=>{$('#wieBtn').disabled=false});
  syncPush();toonApp();
  if(nieuwGesprek){$('#deelLink').textContent=linkVan();$('#dlgDeel').showModal()}
 };
@@ -684,7 +688,7 @@ async function verbind(){
  });
  watchMsgs();
 }
-$('#nieuwBtn').onclick=async()=>{nieuwGesprek=true;me='';ls.set('oo-me',null);await zetSleutel({code:rnd(32),key:b64u(crypto.getRandomValues(new Uint8Array(32)))});await verbind()};
+$('#nieuwBtn').onclick=async()=>{if($('#nieuwBtn').disabled)return;$('#nieuwBtn').disabled=true;nieuwGesprek=true;me='';ls.set('oo-me',null);await zetSleutel({code:rnd(32),key:b64u(crypto.getRandomValues(new Uint8Array(32)))});await verbind()};
 $('#linkBtn').onclick=async()=>{const l=leesLink($('#linkIn').value);if(!l){$('#linkNote').textContent='Dit is geen geldige koppellink. Kopieer de hele link.';return}if(l.code+'.'+l.key!==ls.get('oo-link')){me='';ls.set('oo-me',null)}await zetSleutel(l);await verbind()};
 
 const uitLink=leesLink(location.hash)||leesLink(ls.get('oo-link')||'');
