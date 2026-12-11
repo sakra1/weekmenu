@@ -26,7 +26,7 @@ button,input{font:inherit;color:inherit}
 .top :focus-visible{outline-color:#fff}
 .top{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:12px;border-radius:18px;background:linear-gradient(120deg,#ff8a3d,#ff5a5f 60%,#ff4f8b);color:#fff;box-shadow:0 6px 18px rgba(255,90,80,.25)}
 h1{font-size:30px;line-height:1.05;margin:0;font-weight:800;flex:1}
-.btn.info{aspect-ratio:1;padding:0;margin-left:auto;border-radius:50%;font:italic 700 19px/1 Georgia,serif;color:var(--mute)}
+.btn.info{margin-left:auto}
 #dlgInfo details{border-top:1px solid var(--line);padding:10px 0}
 #dlgInfo summary{font-weight:700;cursor:pointer;font-size:16px}
 #dlgInfo details p,#dlgInfo details li{color:var(--ink);font-size:15px}
@@ -101,7 +101,7 @@ body{overscroll-behavior:none}
 .msgs li.k4{background:light-dark(#fff1c7,#3a2f12)}.msgs li.k4 b{color:light-dark(#a16207,#ffd36b)}
 .msgs li.k5{background:light-dark(#dcf4f6,#14313a)}.msgs li.k5 b{color:light-dark(#0e7490,#7fdcec)}
 .dot{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font-size:12px;font-weight:800;margin-left:6px;vertical-align:2px}
-.btn.msgb{position:relative;font-size:17px;padding:0 18px;min-height:48px}
+.btn.msgb{position:relative;font-size:17px;padding:0 18px;min-height:52px}
 .btn.msgb>span[aria-hidden]{font-size:20px;margin-right:2px}
 @media(max-width:420px){.top{gap:6px;padding:10px}h1{font-size:24px;overflow:hidden}h1 small{font-size:13px}.ib{min-width:38px;height:40px;padding:0 6px}.ib.txt{font-size:14px}}
 @media(max-width:380px){h1{font-size:21px}}
@@ -124,7 +124,9 @@ body{overscroll-behavior:none}
 .cnote{font-size:13px;color:var(--tom);margin:6px 0 0}.cnote:empty{display:none}
 .send{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}
 .send .in{min-height:44px}
-.btn.set{aspect-ratio:1;padding:0 0 2px;margin-left:auto;border-radius:50%;font-size:30px;line-height:1;color:var(--mute)}
+.btn.set{margin-left:auto}
+.btn.icon{aspect-ratio:1;min-height:52px;padding:0;display:inline-grid;place-items:center;color:var(--ink)}
+.btn.icon svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btn.set+.btn.info{margin-left:0}
 #dlgSet select.in{appearance:auto}
 #dlgSet .row.stick{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:10px 20px 14px;background:var(--bg);border-top:1px solid var(--line)}
@@ -181,8 +183,8 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  <p class="who" id="who"></p>
  <div class="acts">
   <button class="btn msgb" id="chatBtn" type="button" aria-label="Berichten"><span aria-hidden="true">💬</span> Berichten<span class="dot hd2" id="dot" hidden></span></button>
-  <button class="btn set" id="setBtn" type="button" aria-label="Instellingen" title="Instellingen">⚙︎</button>
-  <button class="btn info" id="infoBtn" type="button" aria-label="Hoe werkt de app?" title="Hoe werkt de app?">i</button>
+  <button class="btn icon set" id="setBtn" type="button" aria-label="Instellingen" title="Instellingen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button class="btn icon info" id="infoBtn" type="button" aria-label="Hoe werkt de app?" title="Hoe werkt de app?"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5"/><path d="M12 7.6h.01" stroke-width="2.6"/></svg></button>
  </div>
 </div>
 
@@ -719,7 +721,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11c';
+const APP_VERSION='2026-12-11d';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
