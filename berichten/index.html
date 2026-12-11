@@ -27,8 +27,8 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
 .app{position:fixed;left:0;right:0;top:var(--top);height:var(--vh);display:flex;flex-direction:column;max-width:760px;margin:0 auto}
-header{flex:none;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(120deg,#7a4dff,#c246c9 60%,#ff5a8a);color:#fff;box-shadow:0 4px 14px rgba(122,77,255,.25)}
-header .av{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;background:rgba(255,255,255,.25);flex:none}
+header{flex:none;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(120deg,#7a4dff,#c246c9 60%,#ff5a8a);color:#fff;box-shadow:0 4px 14px rgba(122,77,255,.25)}
+header .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;background:rgba(255,255,255,.25);flex:none}
 header .av{background-size:cover;background-position:center;border:0;color:#fff;cursor:pointer;padding:0}
 header .ti{flex:1;min-width:0}
 .ib.uil{position:relative}
@@ -41,8 +41,8 @@ header small{display:block;font-size:13px;opacity:.9;white-space:nowrap;overflow
 header small:empty{display:none}
 header small .sym{height:.85em;vertical-align:-.5px;margin-right:5px}
 .ib{min-width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:20px;cursor:pointer}
-.ib.gear{width:52px;height:52px;display:grid;place-items:center;padding:0}
-.ib.gear svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.gear{width:46px;height:46px;display:grid;place-items:center;padding:0}
+.ib.gear svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .note{margin:8px 12px 0;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px}
 .note:empty{display:none}
 #list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch}
@@ -330,7 +330,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12d';
+const APP_VERSION='2026-12-12e';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -492,7 +492,7 @@ function trouwTekst(){
  const [y,m,d]=trouwdag.split('-').map(Number),nu=new Date(),van=new Date(nu.getFullYear(),nu.getMonth(),nu.getDate());
  let jaar=van.getFullYear(),dag=new Date(jaar,m-1,d);if(dag<van)dag=new Date(++jaar,m-1,d);
  const n=Math.round((dag-van)/864e5),j=jaar-y;if(j<1)return '';
- return n===0?'Vandaag '+j+' jaar getrouwd! 🎉':n===1?'Morgen '+j+' jaar getrouwd':'Nog '+n+' dagen tot '+j+' jaar getrouwd';
+ return n===0?'Vandaag '+j+' jaar getrouwd! 🎉':n===1?'Morgen '+j+' jaar getrouwd':'Nog '+n+' dagen tot '+j+' jaar 💍';
 }
 setInterval(()=>{if(!$('#app').hidden)renderKop()},3600e3);
 /* ---------- dagelijkse dierenvraag ---------- */
