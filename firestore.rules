@@ -1,40 +1,40 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Onder ons (berichten/): alleen deze gesprekken mogen berichten en foto's opslaan.
-    // Plak deze regels NIET zo in Firebase: kopieer ze in de app via ⚙︎ → "Alleen ons gesprek",
-    // dan vult de app jullie geheime gesprekscode zelf in (die hoort niet op GitHub).
-    function onsGesprek(code) { return code in ['VUL-HIER-JE-GESPREKSCODE-IN']; }
+    // Alleen jullie eigen gezin (Weekmenu) en jullie eigen gesprek (Onder ons) mogen deze database gebruiken.
+    // Plak deze regels NIET zo in Firebase: kopieer ze in Onder ons via ⚙︎ → "Alleen wij in Firebase",
+    // dan vult de app de geheime codes zelf in (die horen niet op GitHub).
+    function ons(code) { return code in ['VUL-HIER-JE-GEZINSCODE-IN', 'VUL-HIER-JE-GESPREKSCODE-IN']; }
 
     match /gezin/{code} {
-      allow get, create, update: if code.size() >= 24;
+      allow get, create, update: if ons(code);
       match /weken/{wk} {
-        allow get, list, create, update: if code.size() >= 24
+        allow get, list, create, update: if ons(code)
           && wk.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
       }
       match /berichten/{id} {
-        allow get, list: if code.size() >= 24;
-        allow create: if code.size() >= 24
+        allow get, list: if ons(code);
+        allow create: if ons(code)
           && request.resource.data.keys().hasOnly(['m', 'tekst', 't'])
           && request.resource.data.tekst is string
           && request.resource.data.tekst.size() <= 300;
-        allow delete: if code.size() >= 24
+        allow delete: if ons(code)
           && resource.data.t < request.time.toMillis() - 604800000;
       }
       // Onder ons (berichten/): versleutelde berichten en foto's
       match /chat/{id} {
-        allow get, list, delete: if code.size() >= 24;
-        allow create: if onsGesprek(code)
+        allow get, list, delete: if ons(code);
+        allow create: if ons(code)
           && request.resource.data.keys().hasOnly(['m', 't', 'c'])
           && request.resource.data.m is string && request.resource.data.m.size() <= 40
           && request.resource.data.t is int
           && request.resource.data.c is string && request.resource.data.c.size() <= 40000;
-        allow update: if onsGesprek(code)
+        allow update: if ons(code)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r']);
       }
       match /foto/{id} {
-        allow get, delete: if code.size() >= 24;
-        allow create: if onsGesprek(code)
+        allow get, delete: if ons(code);
+        allow create: if ons(code)
           && request.resource.data.keys().hasOnly(['d'])
           && request.resource.data.d is string && request.resource.data.d.size() <= 1000000;
       }
