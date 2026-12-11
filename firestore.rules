@@ -16,6 +16,23 @@ service cloud.firestore {
         allow delete: if code.size() >= 24
           && resource.data.t < request.time.toMillis() - 604800000;
       }
+      // Onder ons (berichten/): versleutelde berichten en foto's
+      match /chat/{id} {
+        allow get, list, delete: if code.size() >= 24;
+        allow create: if code.size() >= 24
+          && request.resource.data.keys().hasOnly(['m', 't', 'c'])
+          && request.resource.data.m is string && request.resource.data.m.size() <= 40
+          && request.resource.data.t is int
+          && request.resource.data.c is string && request.resource.data.c.size() <= 40000;
+        allow update: if code.size() >= 24
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r']);
+      }
+      match /foto/{id} {
+        allow get, delete: if code.size() >= 24;
+        allow create: if code.size() >= 24
+          && request.resource.data.keys().hasOnly(['d'])
+          && request.resource.data.d is string && request.resource.data.d.size() <= 1000000;
+      }
     }
   }
 }
