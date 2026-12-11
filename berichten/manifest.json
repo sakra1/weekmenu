@@ -1,0 +1,12 @@
+{
+  "name": "Onder ons",
+  "short_name": "Onder ons",
+  "display": "standalone",
+  "scope": "./",
+  "background_color": "#f6f2fb",
+  "theme_color": "#7a4dff",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

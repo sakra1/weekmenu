@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#7a4dff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Onder ons">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Onder ons</title>
+<style>
+/* Onder ons: een berichtenapp voor twee.
+   Rustige achtergrond, eigen kleur per persoon: je eigen ballonnen vol in jouw kleur,
+   die van de ander licht getint in zijn of haar kleur. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f2fb,#141118);--card:light-dark(#ffffff,#221d29);--ink:light-dark(#231b2e,#f4effa);--mute:light-dark(#7d7189,#a99db6);--line:light-dark(#e9e1f2,#342c3e);--acc:#7a4dff;--blue:#2f8cff;--vh:100dvh;--top:0px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overscroll-behavior:none;touch-action:manipulation}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+.app{position:fixed;left:0;right:0;top:var(--top);height:var(--vh);display:flex;flex-direction:column;max-width:760px;margin:0 auto}
+header{flex:none;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(120deg,#7a4dff,#c246c9 60%,#ff5a8a);color:#fff;box-shadow:0 4px 14px rgba(122,77,255,.25)}
+header .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;background:rgba(255,255,255,.25);flex:none}
+header .ti{flex:1}
+header h1{margin:0;font-size:19px;line-height:1.15;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small{display:block;font-size:13px;opacity:.9;min-height:1.2em}
+.ib{min-width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:20px;cursor:pointer}
+.note{margin:8px 12px 0;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.note:empty{display:none}
+#list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch}
+.meer{display:block;margin:4px auto 10px;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;font-size:14px;color:var(--mute);cursor:pointer}
+.dag{text-align:center;margin:12px 0 8px}
+.dag span{display:inline-block;background:var(--card);border:1px solid var(--line);color:var(--mute);font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:10px}
+.leeg{text-align:center;color:var(--mute);margin-top:30vh;padding:0 20px}
+.msg{display:flex;flex-direction:column;align-items:flex-start;margin:2px 0}
+.msg.me{align-items:flex-end}
+.msg+.msg.grp{margin-top:8px}
+.bub{max-width:min(80%,520px);padding:7px 10px 6px;border-radius:18px;border-bottom-left-radius:6px;background:color-mix(in srgb,var(--c) 16%,var(--card));border:1px solid color-mix(in srgb,var(--c) 30%,transparent);overflow-wrap:anywhere;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:default;position:relative;transition:transform .12s}
+.me .bub{background:var(--c);color:#fff;border-color:transparent;border-radius:18px;border-bottom-right-radius:6px}
+.bub.druk{transform:scale(.97)}
+.bub .tx{white-space:pre-wrap}
+.bub .tx a{color:inherit;text-decoration:underline}
+.bub.emo .tx{font-size:40px;line-height:1.1}
+.bub.emo{background:transparent;border-color:transparent;padding-left:2px;padding-right:2px}
+.me .bub.emo{color:var(--ink)}
+.meta{float:right;margin:6px 0 -4px 10px;font-size:11.5px;opacity:.75;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+.meta svg{width:16px;height:11px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.meta .gel{color:#9fd8ff;opacity:1}
+.they .meta .gel,.emo .meta .gel{color:var(--blue)}
+.quote{display:block;border-left:3px solid currentColor;padding:3px 8px;margin:0 0 5px;border-radius:6px;background:rgba(0,0,0,.08);font-size:14px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;cursor:pointer;text-align:left;border-top:0;border-right:0;border-bottom:0;color:inherit;width:100%}
+.quote b{display:block;font-size:12.5px}
+.foto{display:block;width:min(260px,62vw);border-radius:12px;margin:-2px -5px 5px;background:color-mix(in srgb,var(--c) 25%,#888) center/cover;cursor:zoom-in;border:0;padding:0;overflow:hidden}
+.foto img{display:block;width:100%;height:100%;object-fit:cover}
+.foto.laden{animation:puls 1.2s infinite alternate}
+@keyframes puls{to{opacity:.6}}
+.rx{display:flex;gap:2px;margin:-6px 8px 0;position:relative;z-index:1}
+.rx span{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 5px;font-size:15px;line-height:22px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.flash .bub{animation:flash 1.2s}
+@keyframes flash{30%{box-shadow:0 0 0 4px var(--acc)}}
+.typt{color:var(--mute);font-size:14px;padding:2px 6px 6px;min-height:0}
+/* invoerbalk */
+.bar{flex:none;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:var(--bg);border-top:1px solid var(--line)}
+.kb .bar{padding-bottom:8px}
+.antw{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:6px 6px 6px 10px;border-left:3px solid var(--acc);background:var(--card);border-radius:8px;font-size:14px}
+.antw div{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.antw b{display:block;font-size:12.5px;color:var(--acc)}
+.antw button{border:0;background:none;font-size:18px;width:32px;height:32px;cursor:pointer;color:var(--mute)}
+.rij{display:flex;align-items:flex-end;gap:6px}
+.rij textarea{flex:1;resize:none;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:9px 14px;min-height:42px;max-height:140px;line-height:1.35;font-size:16px}
+.rb{flex:none;width:42px;height:42px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;font-size:20px;background:var(--card);border:1px solid var(--line)}
+.rb.send{background:var(--acc);color:#fff;border:0}
+.rb.send:disabled{opacity:.4}
+.rb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* vensters */
+dialog{border:0;border-radius:20px;padding:20px;background:var(--card);color:var(--ink);width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,10,30,.45)}
+dialog h2{margin:0 0 12px;font-size:20px}
+dialog h3{margin:18px 0 6px;font-size:15px}
+dialog p{margin:6px 0;font-size:15px}
+.klein{font-size:13.5px;color:var(--mute)}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:600;font-size:15px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.5}
+.knoppen{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.knoppen.r{justify-content:flex-end}
+input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:16px}
+.kleuren{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.kleuren button{width:36px;height:36px;border-radius:50%;border:3px solid transparent;cursor:pointer;background:var(--k)}
+.kleuren button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--card)}
+.link{word-break:break-all;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;font-family:ui-monospace,monospace}
+#dlgActie{padding:12px;width:min(360px,calc(100vw - 24px))}
+.emos{display:flex;justify-content:space-between;gap:4px;margin-bottom:8px}
+.emos button{flex:1;height:48px;font-size:26px;border:0;background:var(--bg);border-radius:12px;cursor:pointer}
+.emos button[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 25%,var(--bg))}
+.acties button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 10px;font-size:16px;border-radius:10px;cursor:pointer}
+.acties button:active{background:var(--bg)}
+.acties .rood{color:#e5484d}
+#dlgFoto{padding:0;background:#000;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0}
+#dlgFoto img{width:100%;height:100%;object-fit:contain}
+#dlgFoto .ib{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;background:rgba(255,255,255,.2)}
+/* startscherm */
+.start{position:fixed;inset:0;overflow:auto;padding:max(30px,env(safe-area-inset-top)) 20px 30px;background:var(--bg)}
+.start .kaart{max-width:420px;margin:0 auto;background:var(--card);border-radius:22px;padding:24px;box-shadow:0 10px 30px rgba(122,77,255,.12)}
+.start .logo{width:84px;height:84px;border-radius:22px;display:block;margin:0 auto 12px}
+.start h1{text-align:center;margin:0 0 4px;font-size:26px}
+.start .sub{text-align:center;color:var(--mute);margin:0 0 18px}
+.wie{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.wie button{display:flex;align-items:center;gap:10px;text-align:left}
+.wie i{width:22px;height:22px;border-radius:50%;background:var(--k);flex:none}
+.tip{margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,var(--card));font-size:14px;display:flex;gap:8px;align-items:flex-start}
+.tip button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--mute);padding:0 4px}
+.tip div{flex:1}
+</style>
+</head>
+<body>
+
+<!-- startscherm: nieuw gesprek of koppelen -->
+<section class="start" id="start" hidden>
+ <div class="kaart">
+  <img class="logo" src="icon-180.png" alt="">
+  <h1>Onder ons</h1>
+  <p class="sub">Jullie eigen berichtenapp, voor twee.</p>
+  <div id="stapLink">
+   <button class="btn pri" id="nieuwBtn" style="width:100%">Nieuw gesprek beginnen</button>
+   <h3>Of koppel met een bestaand gesprek</h3>
+   <p class="klein">Plak hier de koppellink die je hebt gekregen.</p>
+   <input class="veld" id="linkIn" placeholder="https://…/berichten/#…" autocomplete="off" autocapitalize="off" spellcheck="false">
+   <div class="knoppen r"><button class="btn" id="linkBtn">Koppelen</button></div>
+   <p class="klein" id="linkNote"></p>
+  </div>
+  <div id="stapWie" hidden>
+   <div id="wieBestaand" hidden>
+    <h3>Wie ben jij?</h3>
+    <div class="wie" id="wieLijst"></div>
+    <h3>Of ben je nieuw?</h3>
+   </div>
+   <p class="klein" id="wieUitleg">Hoe heet je? De ander ziet deze naam boven je berichten en in meldingen.</p>
+   <input class="veld" id="naamIn" maxlength="30" placeholder="Je naam" autocomplete="given-name">
+   <p class="klein" style="margin-top:12px">Kies je kleur</p>
+   <div class="kleuren" id="kleurStart"></div>
+   <div class="knoppen r"><button class="btn pri" id="wieBtn">Klaar</button></div>
+   <p class="klein" id="wieNote"></p>
+  </div>
+ </div>
+</section>
+
+<!-- het gesprek -->
+<div class="app" id="app" hidden>
+ <header>
+  <div class="av" id="av"></div>
+  <div class="ti"><h1 id="titel">Onder ons</h1><small id="sub"></small></div>
+  <button class="ib" id="instBtn" aria-label="Instellingen">⚙︎</button>
+ </header>
+ <div class="tip" id="tipThuis" hidden><div>📲 <b>Zet de app op je beginscherm</b> voor meldingen: tik onderin Safari op Deel (het vierkantje met pijl) en kies <i>Zet op beginscherm</i>. Open hem daarna vanaf het beginscherm.</div><button aria-label="Sluiten" id="tipDicht">✕</button></div>
+ <div class="tip" id="tipMeld" hidden><div>🔔 Zet de meldingen aan via ⚙︎, dan zie je het meteen als er een bericht is.</div><button aria-label="Sluiten" id="tipMeldDicht">✕</button></div>
+ <p class="note" id="note"></p>
+ <main id="list" aria-live="polite"></main>
+ <div class="bar">
+  <div class="antw" id="antw" hidden><div id="antwTx"></div><button id="antwWeg" aria-label="Niet antwoorden">✕</button></div>
+  <div class="rij">
+   <button class="rb" id="fotoBtn" aria-label="Foto sturen"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+   <input type="file" id="fotoIn" accept="image/*" hidden>
+   <textarea id="tekst" rows="1" maxlength="4000" placeholder="Bericht" enterkeyhint="enter" aria-label="Bericht"></textarea>
+   <button class="rb send" id="stuurBtn" aria-label="Versturen" disabled><svg viewBox="0 0 24 24"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button>
+  </div>
+ </div>
+</div>
+
+<!-- acties bij een bericht (lang drukken) -->
+<dialog id="dlgActie">
+ <div class="emos" id="emos"></div>
+ <div class="acties">
+  <button id="aAntw">↩︎ Antwoorden</button>
+  <button id="aKopie">⧉ Kopiëren</button>
+  <button id="aWeg" class="rood">🗑 Verwijderen</button>
+  <button id="aDicht">Annuleren</button>
+ </div>
+</dialog>
+
+<dialog id="dlgFoto"><img id="fotoGroot" alt=""><button class="ib" id="fotoDicht" aria-label="Sluiten">✕</button></dialog>
+
+<!-- instellingen -->
+<dialog id="dlgInst">
+ <h2>Instellingen</h2>
+ <h3>Jij</h3>
+ <input class="veld" id="instNaam" maxlength="30" placeholder="Je naam">
+ <div class="kleuren" id="kleurInst"></div>
+
+ <h3>Meldingen op deze telefoon</h3>
+ <p class="klein" id="pushNote"></p>
+ <div class="knoppen"><button class="btn" id="pushBtn">🔔 Meldingen aan</button><button class="btn" id="pushTest" hidden>Testmelding</button></div>
+
+ <details id="werkerBlok" style="margin-top:14px">
+  <summary class="klein" style="cursor:pointer">Koppeling voor meldingen <span id="werkerStatus"></span></summary>
+  <p class="klein">Meldingen gaan via dezelfde koppeling bij Cloudflare als het Weekmenu. Plak hier één keer je <b>Weekmenu-link</b>; de app haalt het adres dan zelf op. Dit hoeft maar op één telefoon.</p>
+  <input class="veld" id="werkerIn" placeholder="Weekmenu-link" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="knoppen r"><button class="btn" id="werkerBtn">Opslaan</button></div>
+  <p class="klein" id="werkerNote"></p>
+ </details>
+
+ <h3>Nog een telefoon of iPad koppelen</h3>
+ <p class="klein">Met deze link kom je in het gesprek. Iedereen die hem heeft kan meelezen, dus deel hem alleen rechtstreeks (bijvoorbeeld met AirDrop) en bewaar hem goed: zonder deze link zijn de berichten niet meer te lezen.</p>
+ <div class="knoppen"><button class="btn" id="deelBtn">Koppellink delen</button><button class="btn" id="kopieBtn">Kopiëren</button></div>
+ <p class="klein" id="deelNote"></p>
+
+ <details style="margin-top:14px">
+  <summary class="klein" style="cursor:pointer">Hoe werkt het?</summary>
+  <p class="klein">Berichten en foto's worden op je telefoon versleuteld voordat ze worden verstuurd. De sleutel zit in de koppellink en staat alleen op jullie telefoons. Firebase (de opslag) en Cloudflare (de meldingen) zien alleen onleesbare tekst.</p>
+  <p class="klein">Vinkjes: 🕓 nog niet verstuurd (geen verbinding), ✓ verstuurd, ✓✓ grijs: binnen op de andere telefoon, ✓✓ blauw: gelezen.</p>
+  <p class="klein">Lang drukken op een bericht: reageren met een emoji, antwoorden, kopiëren of verwijderen. Twee keer tikken: ❤️.</p>
+  <p class="klein">Versie <span id="ver"></span></p>
+ </details>
+ <div class="knoppen r"><button class="btn pri" id="instDicht">Klaar</button></div>
+</dialog>
+
+<!-- koppellink delen na het starten -->
+<dialog id="dlgDeel">
+ <h2>Stuur de koppellink naar je partner</h2>
+ <p>Met deze link komt de ander in jullie gesprek. Stuur hem rechtstreeks, het liefst met AirDrop. Iedereen die de link heeft, kan meelezen.</p>
+ <div class="link" id="deelLink"></div>
+ <div class="knoppen r"><button class="btn" id="deel2">Delen</button><button class="btn pri" id="deelKlaar">Klaar</button></div>
+</dialog>
+
+<script type="module">
+/* Firebase-gegevens (niet geheim): hetzelfde project als het Weekmenu. */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCuOwfdehSZmUj0vm60yKS_fjrd-9tFero",
+  authDomain: "weekmenu-814a6.firebaseapp.com",
+  projectId: "weekmenu-814a6",
+  storageBucket: "weekmenu-814a6.firebasestorage.app",
+  messagingSenderId: "897581002747",
+  appId: "1:897581002747:web:544ac4731319acd88e255e"
+};
+const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
+const APP_VERSION='2026-12-11a';
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KLEUREN=['#7a4dff','#e0457b','#1e88e5','#0f9d76','#f4511e','#00838f','#c2185b','#6d4c41'];
+const EMOS=['❤️','👍','😂','😮','😢','🙏'];
+const MAAND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const DAG=['zo','ma','di','wo','do','vr','za'];
+const CODE_RE=/^[a-z0-9]{24,64}$/;
+const isIos=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const touch=matchMedia('(pointer:coarse)').matches;
+const note=t=>{$('#note').textContent=t||''};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---------- base64 en versleuteling (AES-GCM, sleutel alleen op de telefoons) ---------- */
+const b64u=buf=>{const a=buf instanceof Uint8Array?buf:new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64uDec=s=>{const t=s.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t+'==='.slice((t.length+3)%4));const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+const plak=(...d)=>{const r=new Uint8Array(d.reduce((n,x)=>n+x.length,0));let i=0;for(const x of d){r.set(x,i);i+=x.length}return r};
+const rnd=n=>{const a='abcdefghijkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(n));return [...r].map(x=>a[x%a.length]).join('')};
+let K=null;
+async function encB(bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},K,bytes);return 'e1.'+b64u(plak(iv,new Uint8Array(ct)))}
+async function decB(s){const b=b64uDec(String(s).slice(3));return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},K,b.slice(12)))}
+const enc=o=>encB(new TextEncoder().encode(JSON.stringify(o)));
+const dec=async s=>JSON.parse(new TextDecoder().decode(await decB(s)));
+const decOf=async s=>{try{return typeof s==='string'&&s.startsWith('e1.')?await dec(s):null}catch(e){return null}};
+
+// sleutel ook in IndexedDB, zodat de service worker meldingen kan ontsleutelen
+function idbZet(k,v){return new Promise(res=>{try{const r=indexedDB.open('onderons',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>res();r.onsuccess=()=>{try{const t=r.result.transaction('kv','readwrite');v==null?t.objectStore('kv').delete(k):t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>res()}catch(e){res()}}}catch(e){res()}})}
+
+/* ---------- koppellink: #gesprekscode.sleutel ---------- */
+function leesLink(s){s=String(s||'').trim();const h=s.includes('#')?s.slice(s.indexOf('#')+1):s;const m=decodeURIComponent(h).match(/^([a-z0-9]{24,64})\.([A-Za-z0-9_-]{43})$/);return m?{code:m[1],key:m[2]}:null}
+const linkVan=()=>location.origin+location.pathname+'#'+code+'.'+keyStr;
+let code='',keyStr='',me=ls.get('oo-me')||'';
+
+/* ---------- toestand ---------- */
+let F=null,db=null,roomRef=null,chatCol=null;
+let room={},leden={},gel={},ont={},typt={},pushDoc={},werker='';
+let msgs=[],lim=60,meer=false,unsubMsgs=null,eersteKeer=true;
+const cache=new Map();      // id -> {c, r, val}
+const fotos=new Map();      // fotoId -> blob-URL of Promise
+let antwoord=null;          // bericht waarop je antwoordt
+const naamVan=id=>(leden[id]&&leden[id].naam)||'?';
+const kleurVan=id=>(leden[id]&&KLEUREN.includes(leden[id].kleur)?leden[id].kleur:KLEUREN[0]);
+const anderen=()=>Object.keys(leden).filter(id=>id!==me);
+
+/* ---------- Firebase ---------- */
+async function startFirebase(){
+ const [{initializeApp},Fs]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-firestore.js')]);
+ F=Fs;const app=initializeApp(FIREBASE_CONFIG,'onderons');
+ try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
+ roomRef=F.doc(db,'gezin',code);chatCol=F.collection(db,'gezin',code,'chat');
+}
+const fout=(e,t)=>{console.error(e);note(e&&e.code==='permission-denied'?'Geen toegang. Zijn de Firebase-regels al bijgewerkt voor Onder ons?':(t||'Dat lukte niet. Controleer je verbinding.'))};
+const roomZet=d=>F.setDoc(roomRef,d,{merge:true});
+
+const BK='oo-bk-';
+async function roomVerwerk(d){
+ room=d||{};
+ const l={};
+ await Promise.all(Object.entries(room.leden||{}).map(async([id,c])=>{const v=await decOf(c);if(v&&typeof v.naam==='string')l[id]={naam:v.naam.slice(0,30),kleur:v.kleur}}));
+ leden=l;gel=room.gel||{};ont=room.ont||{};typt=room.typt||{};pushDoc=room.push&&typeof room.push==='object'?room.push:{};
+ const w=await decOf(room.w);werker=w&&typeof w.u==='string'?w.u:'';
+}
+function watchRoom(cb){
+ F.onSnapshot(roomRef,{includeMetadataChanges:true},async s=>{
+  let d;
+  if(!s.metadata.fromCache){d=s.data()||{};ls.set(BK+'room-'+code,JSON.stringify(d))}
+  else{d=s.exists()?s.data():(JSON.parse(ls.get(BK+'room-'+code)||'null')||{})}
+  await roomVerwerk(d);cb();
+ },e=>fout(e,'Het gesprek kon niet worden geladen.'));
+}
+
+async function decMsg(d){
+ const c=cache.get(d.id);
+ if(c&&c.c===d.c&&c.rs===JSON.stringify(d.r||{}))return {...c.val,pend:d.pend};
+ const v=(await decOf(d.c))||{x:'⚠︎ Dit bericht kan niet worden gelezen.',kapot:1};
+ const r={};await Promise.all(Object.entries(d.r||{}).map(async([m,s])=>{const e=await decOf(s);if(e&&typeof e.e==='string')r[m]=e.e}));
+ const val={id:d.id,m:d.m,t:d.t,x:typeof v.x==='string'?v.x:'',f:v.f||'',fw:v.fw||4,fh:v.fh||3,q:v.q||null,kapot:v.kapot,r};
+ cache.set(d.id,{c:d.c,rs:JSON.stringify(d.r||{}),val});
+ return {...val,pend:d.pend};
+}
+function watchMsgs(){
+ if(unsubMsgs)unsubMsgs();
+ unsubMsgs=F.onSnapshot(F.query(chatCol,F.orderBy('t','desc'),F.limit(lim)),{includeMetadataChanges:true},async s=>{
+  let docs=s.docs.map(x=>({id:x.id,pend:x.metadata.hasPendingWrites,...x.data()}));
+  if(!s.metadata.fromCache){note('');try{ls.set(BK+'msgs-'+code,JSON.stringify(docs.slice(0,60).map(({pend,...r})=>r)))}catch(e){}}
+  else if(!docs.length){try{docs=JSON.parse(ls.get(BK+'msgs-'+code)||'[]')}catch(e){docs=[]}}
+  meer=s.docs.length>=lim;
+  const lijst=await Promise.all(docs.map(decMsg));
+  msgs=lijst.sort((a,b)=>a.t-b.t);
+  render();markeer();
+ },e=>fout(e,'Berichten konden niet worden geladen.'));
+}
+
+/* ---------- weergave ---------- */
+const tijd=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function dagLabel(t){const d=new Date(t),n=new Date();const s=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();const v=(s(n)-s(d))/864e5;
+ if(v<1)return 'Vandaag';if(v<2)return 'Gisteren';if(v<7)return ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'][d.getDay()];
+ return DAG[d.getDay()]+' '+d.getDate()+' '+MAAND[d.getMonth()]+(d.getFullYear()!==n.getFullYear()?' '+d.getFullYear():'')}
+const linkify=s=>esc(s).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)'"]/g,u=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>');
+const alleenEmoji=s=>{const t=s.trim();if(!t||t.length>16)return false;return /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\s)+$/u.test(t)&&/\p{Extended_Pictographic}/u.test(t)};
+const SVG1='<svg viewBox="0 0 16 11"><path d="M1.5 6l3 3 6.5-7"/></svg>';
+const SVG2='<svg viewBox="0 0 16 11"><path d="M1 6l3 3 6.5-7M6.5 9l1 0.5 6.5-7.5"/></svg>';
+const KLOK='<svg viewBox="0 0 16 11" style="width:12px"><circle cx="8" cy="5.5" r="4.5"/><path d="M8 3v2.7l1.7 1"/></svg>';
+function vinkjes(m){
+ if(m.pend)return KLOK;
+ const a=anderen();
+ if(a.some(id=>(gel[id]||0)>=m.t))return '<span class="gel">'+SVG2+'</span>';
+ if(a.some(id=>(ont[id]||0)>=m.t))return SVG2;
+ return SVG1;
+}
+function render(){
+ const L=$('#list');const onder=L.scrollHeight-L.scrollTop-L.clientHeight<80;const hoogte=L.scrollHeight,top=L.scrollTop;
+ let h='';
+ if(meer)h+='<button class="meer" id="meerBtn">Eerdere berichten</button>';
+ if(!msgs.length)h+='<p class="leeg">Nog geen berichten. Zeg eens hallo! 👋</p>';
+ let vDag='',vM='';
+ for(const m of msgs){
+  const dl=dagLabel(m.t);if(dl!==vDag){h+='<div class="dag"><span>'+esc(dl)+'</span></div>';vDag=dl;vM=''}
+  const mij=m.m===me,emo=!m.f&&!m.q&&alleenEmoji(m.x);
+  let in_='';
+  if(m.q)in_+='<button class="quote" data-q="'+esc(m.q.id)+'"><b>'+esc(naamVan(m.q.m))+'</b>'+esc(m.q.x||'📷 Foto')+'</button>';
+  if(m.f){const u=fotos.get(m.f);in_+='<button class="foto'+(typeof u==='string'?'':' laden')+'" data-f="'+esc(m.f)+'" style="aspect-ratio:'+(+m.fw||4)+'/'+(+m.fh||3)+'" aria-label="Foto">'+(typeof u==='string'?'<img src="'+u+'" alt="">':'')+'</button>'}
+  if(m.x)in_+='<span class="tx">'+linkify(m.x)+'</span>';
+  in_+='<span class="meta">'+tijd(m.t)+(mij?vinkjes(m):'')+'</span>';
+  const rs=Object.values(m.r||{});
+  h+='<div class="msg '+(mij?'me':'they')+(m.m!==vM?' grp':'')+'" data-id="'+esc(m.id)+'"><div class="bub'+(emo?' emo':'')+'" style="--c:'+kleurVan(m.m)+'">'+in_+'</div>'+(rs.length?'<div class="rx">'+[...new Set(rs)].map(e=>'<span>'+esc(e)+(rs.filter(x=>x===e).length>1?' 2':'')+'</span>').join('')+'</div>':'')+'</div>';
+  vM=m.m;
+  if(m.f&&!fotos.has(m.f))laadFoto(m.f);
+ }
+ L.innerHTML=h;
+ if(eersteKeer||onder||plakOnder){L.scrollTop=L.scrollHeight;plakOnder=false;if(msgs.length)eersteKeer=false}
+ else if(meerGeladen){L.scrollTop=top+(L.scrollHeight-hoogte);meerGeladen=false}
+ else L.scrollTop=top;
+ renderKop();
+}
+let plakOnder=false,meerGeladen=false;
+function renderKop(){
+ const a=anderen();const naam=a.map(naamVan).join(' & ')||'Onder ons';
+ $('#titel').textContent=naam;$('#av').textContent=(a.length?naamVan(a[0]):'💬').slice(0,1).toUpperCase();
+ $('#av').style.background=a.length?kleurVan(a[0]):'';
+ const nu=Date.now(),tikt=a.filter(id=>nu-(typt[id]||0)<7000);
+ $('#sub').textContent=tikt.length?'typt…':a.length?'':'Wacht op je partner…';
+ clearTimeout(renderKop.t);if(tikt.length)renderKop.t=setTimeout(renderKop,2000);
+ const n=ongelezen();document.title=(n?'('+n+') ':'')+'Onder ons';
+}
+const ongelezen=()=>msgs.filter(m=>m.m!==me&&m.t>(gel[me]||0)).length;
+
+/* gelezen en ontvangen bijhouden */
+function markeer(){
+ if(!me||!F)return;
+ const laatste=msgs.filter(m=>m.m!==me).reduce((x,m)=>Math.max(x,m.t),0);
+ if(!laatste)return;
+ const upd={};
+ if(laatste>(ont[me]||0)){upd.ont={[me]:laatste};ont[me]=laatste}
+ const L=$('#list');const zicht=document.visibilityState==='visible'&&!$('#start').offsetParent&&L.scrollHeight-L.scrollTop-L.clientHeight<120;
+ if(zicht&&laatste>(gel[me]||0)){upd.gel={[me]:laatste};gel[me]=laatste}
+ if(Object.keys(upd).length)roomZet(upd).catch(()=>{});
+ if(zicht)wisMeldingen();
+ renderKop();
+}
+async function wisMeldingen(){try{navigator.clearAppBadge?.()}catch(e){}try{const r=await swReg;if(r){const l=await r.getNotifications();l.forEach(n=>n.close())}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)markeer()});
+$('#list').addEventListener('scroll',()=>{clearTimeout(markeer.t);markeer.t=setTimeout(markeer,250)},{passive:true});
+
+/* ---------- foto's ---------- */
+async function laadFoto(id){
+ if(fotos.has(id))return;fotos.set(id,null);
+ try{
+  const s=await F.getDoc(F.doc(db,'gezin',code,'foto',id));
+  const d=s.exists()&&s.data().d;if(!d)throw new Error('geen foto');
+  const u=URL.createObjectURL(new Blob([await decB(d)],{type:'image/jpeg'}));
+  fotos.set(id,u);
+  document.querySelectorAll('.foto[data-f="'+CSS.escape(id)+'"]').forEach(b=>{b.classList.remove('laden');b.innerHTML='<img src="'+u+'" alt="">'});
+ }catch(e){console.error(e);setTimeout(()=>{fotos.delete(id)},15000);document.querySelectorAll('.foto[data-f="'+CSS.escape(id)+'"]').forEach(b=>b.classList.remove('laden'))}
+}
+async function maakJpeg(file){
+ const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
+ let max=1600,q=.82,blob,w,h;
+ for(let poging=0;poging<6;poging++){
+  const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));w=Math.round(img.naturalWidth*s);h=Math.round(img.naturalHeight*s);
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+  blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
+  if(blob&&blob.size<=600000)break;max=Math.round(max*.8);q=Math.max(.6,q-.06);
+ }
+ URL.revokeObjectURL(img.src);
+ return {bytes:new Uint8Array(await blob.arrayBuffer()),w,h,url:URL.createObjectURL(blob)};
+}
+$('#fotoBtn').onclick=()=>$('#fotoIn').click();
+$('#fotoIn').onchange=async e=>{
+ const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ note('Foto wordt klaargemaakt…');
+ try{
+  const j=await maakJpeg(f);const id='f'+rnd(20);
+  fotos.set(id,j.url);
+  F.setDoc(F.doc(db,'gezin',code,'foto',id),{d:await encB(j.bytes)}).catch(e=>fout(e,'De foto kon niet worden verstuurd.'));
+  note('');
+  await verstuur({f:id,fw:j.w,fh:j.h});
+ }catch(err){fout(err,'Deze foto kon niet worden gelezen.')}
+};
+
+/* ---------- versturen ---------- */
+const T=$('#tekst');
+function groei(){T.style.height='auto';T.style.height=Math.min(140,T.scrollHeight+2)+'px';$('#stuurBtn').disabled=!T.value.trim()}
+let laatsteTypt=0;
+T.addEventListener('input',()=>{groei();const n=Date.now();if(T.value.trim()&&n-laatsteTypt>4000&&me&&F){laatsteTypt=n;roomZet({typt:{[me]:n}}).catch(()=>{})}});
+T.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!touch&&!e.isComposing){e.preventDefault();$('#stuurBtn').click()}});
+// inhoud: {x: tekst} of {f: foto-id, fw, fh} (de tekst in het invoerveld gaat dan mee als onderschrift)
+async function verstuur(inhoud){
+ if(inhoud.f){const x=T.value.trim();if(x){inhoud.x=x;T.value='';groei()}}
+ if(antwoord)inhoud.q={id:antwoord.id,m:antwoord.m,x:(antwoord.x||(antwoord.f?'📷 Foto':'')).slice(0,120)};
+ zetAntwoord(null);
+ plakOnder=true;
+ if(laatsteTypt){laatsteTypt=0;roomZet({typt:{[me]:0}}).catch(()=>{})}
+ try{await F.addDoc(chatCol,{m:me,t:Date.now(),c:await enc(inhoud)})}
+ catch(e){fout(e,'Versturen lukte niet. Controleer je verbinding.');return}
+ pushStuur(inhoud.f?(inhoud.x?'📷 '+inhoud.x:'📷 Foto'):inhoud.x);
+}
+$('#stuurBtn').onclick=()=>{const x=T.value.trim();if(!x)return;T.value='';groei();verstuur({x});if(!touch)T.focus()};
+
+/* ---------- antwoorden, reageren, kopiëren, verwijderen ---------- */
+function zetAntwoord(m){antwoord=m;$('#antw').hidden=!m;if(m){$('#antwTx').innerHTML='<b>'+esc(m.m===me?'Jij':naamVan(m.m))+'</b>'+esc(m.x||'📷 Foto');T.focus()}}
+$('#antwWeg').onclick=()=>zetAntwoord(null);
+let actieMsg=null;
+function openActie(m){
+ actieMsg=m;
+ $('#emos').innerHTML=EMOS.map(e=>'<button aria-pressed="'+((m.r||{})[me]===e)+'">'+e+'</button>').join('');
+ $('#aWeg').hidden=m.m!==me;$('#aKopie').hidden=!m.x;
+ $('#dlgActie').showModal();
+}
+async function reageer(m,e){
+ const ref=F.doc(chatCol,m.id);
+ try{await F.updateDoc(ref,{['r.'+me]:(m.r||{})[me]===e?F.deleteField():await enc({e})})}catch(x){fout(x)}
+}
+$('#emos').onclick=e=>{const b=e.target.closest('button');if(!b||!actieMsg)return;$('#dlgActie').close();reageer(actieMsg,b.textContent)};
+$('#aAntw').onclick=()=>{$('#dlgActie').close();zetAntwoord(actieMsg)};
+$('#aKopie').onclick=async()=>{$('#dlgActie').close();try{await navigator.clipboard.writeText(actieMsg.x)}catch(e){}};
+$('#aWeg').onclick=async()=>{const m=actieMsg;$('#dlgActie').close();if(!m||!confirm('Dit bericht voor jullie allebei verwijderen?'))return;
+ try{await F.deleteDoc(F.doc(chatCol,m.id));if(m.f)F.deleteDoc(F.doc(db,'gezin',code,'foto',m.f)).catch(()=>{})}catch(e){fout(e)}};
+$('#aDicht').onclick=()=>$('#dlgActie').close();
+$('#dlgActie').addEventListener('click',e=>{if(e.target===$('#dlgActie'))$('#dlgActie').close()});
+
+// lang drukken = acties, twee keer tikken = ❤️
+let druk=null,laatsteTik={id:'',t:0};
+const msgVan=el=>{const d=el&&el.closest('.msg');return d&&msgs.find(m=>m.id===d.dataset.id)};
+const L=$('#list');
+L.addEventListener('pointerdown',e=>{const b=e.target.closest('.bub');if(!b||e.target.closest('a'))return;
+ const x=e.clientX,y=e.clientY;b.classList.add('druk');
+ druk={b,x,y,t:setTimeout(()=>{b.classList.remove('druk');const m=msgVan(b);druk=null;if(m){navigator.vibrate?.(15);openActie(m)}},480)}});
+const stopDruk=()=>{if(druk){clearTimeout(druk.t);druk.b.classList.remove('druk');druk=null}};
+L.addEventListener('pointermove',e=>{if(druk&&Math.hypot(e.clientX-druk.x,e.clientY-druk.y)>10)stopDruk()});
+L.addEventListener('pointerup',stopDruk);L.addEventListener('pointercancel',stopDruk);L.addEventListener('scroll',stopDruk,{passive:true});
+L.addEventListener('contextmenu',e=>{const m=msgVan(e.target.closest('.bub'));if(m){e.preventDefault();stopDruk();openActie(m)}});
+L.addEventListener('click',e=>{
+ if(e.target.closest('#meerBtn')){lim+=60;meerGeladen=true;watchMsgs();return}
+ const q=e.target.closest('.quote');if(q){const d=L.querySelector('.msg[data-id="'+CSS.escape(q.dataset.q)+'"]');if(d){d.scrollIntoView({block:'center',behavior:'smooth'});d.classList.remove('flash');void d.offsetWidth;d.classList.add('flash')}return}
+ const f=e.target.closest('.foto');if(f){const u=fotos.get(f.dataset.f);if(typeof u==='string'){$('#fotoGroot').src=u;$('#dlgFoto').showModal()}return}
+ const b=e.target.closest('.bub');if(!b||e.target.closest('a'))return;const m=msgVan(b);if(!m)return;
+ const n=Date.now();if(laatsteTik.id===m.id&&n-laatsteTik.t<350){laatsteTik={id:'',t:0};if((m.r||{})[me]!=='❤️')reageer(m,'❤️')}else laatsteTik={id:m.id,t:n};
+});
+$('#dlgFoto').onclick=()=>$('#dlgFoto').close();
+
+/* ---------- meldingen (web push via de Weekmenu-worker bij Cloudflare) ---------- */
+const pushKan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let pushId=ls.get('oo-push')||'',pushSub=null,pushChecked=false,pushBusy=false;
+const swReg=('serviceWorker' in navigator)?navigator.serviceWorker.register('sw.js').catch(e=>{console.error(e);return null}):Promise.resolve(null);
+function pushUrl(pad){if(!werker)return '';try{const u=new URL(werker);u.pathname=pad;return u.href}catch(e){return ''}}
+const pushAan=()=>!!(pushSub&&pushId);
+// de worker ziet alleen "Onder ons" en een versleutelde tekst; de telefoon maakt er zelf de melding van
+async function pushStuur(voorbeeld){
+ const u=pushUrl('/push/stuur');if(!u)return null;
+ let x=String(voorbeeld||'').replace(/\s+/g,' ').slice(0,90),tekst;
+ for(;;){tekst=await enc({n:naamVan(me),x});if(tekst.length<=300||!x)break;x=[...x].slice(0,-5).join('')+'…'}
+ return fetch(u,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({g:code,m:me,naam:'Onder ons',tekst})}).then(r=>r.json()).catch(()=>null);
+}
+function renderPush(msg){
+ const b=$('#pushBtn'),t=$('#pushTest'),n=$('#pushNote');
+ const kan=pushKan();b.hidden=!kan||!werker;t.hidden=!kan||!pushAan()||!werker;b.disabled=t.disabled=pushBusy;
+ b.textContent=pushAan()?'🔕 Meldingen uit':'🔔 Meldingen aan';
+ $('#werkerStatus').textContent=werker?'✓':'(nog niet ingesteld)';
+ $('#werkerBlok').open=!werker&&kan;
+ $('#tipMeld').hidden=!kan||pushAan()||!werker||ls.get('oo-tipmeld')==='1'||!pushChecked;
+ if(msg){n.textContent=msg;return}
+ if(!kan)n.textContent=isIos&&!navigator.standalone?'Meldingen op de iPhone: zet de app op je beginscherm (Deel → Zet op beginscherm) en open hem daarvandaan.':isIos?'Meldingen werken vanaf iOS 16.4. Werk de iPhone bij.':'Deze browser kan geen meldingen ontvangen.';
+ else if(!werker)n.textContent='Stel eerst hieronder de koppeling voor meldingen in.';
+ else if(Notification.permission==='denied')n.textContent='Meldingen zijn geblokkeerd. Zet ze aan in de instellingen van je telefoon (bij Onder ons).';
+ else n.textContent=pushAan()?'Deze telefoon krijgt een melding bij een nieuw bericht.':'Krijg een melding bij een nieuw bericht, ook als je telefoon op slot ligt.';
+}
+const savePush=()=>{const k=pushSub.toJSON().keys||{};return roomZet({push:{[pushId]:{m:me,e:pushSub.endpoint,p:k.p256dh,a:k.auth,t:Date.now()}}})};
+function syncPush(){
+ if(!pushChecked||!F||!pushId||!me)return;
+ const d=pushDoc[pushId];
+ if(pushSub&&(!d||d.m!==me||d.e!==pushSub.endpoint))savePush().catch(e=>console.error(e));
+ else if(!pushSub&&d)roomZet({push:{[pushId]:F.deleteField()}}).catch(()=>{});
+}
+async function pushInschakelen(){
+ const perm=await Notification.requestPermission();   // direct na het tikken vragen, anders weigert de iPhone
+ if(perm!=='granted'){renderPush();return}
+ pushBusy=true;renderPush('Bezig met aanzetten…');
+ try{
+  const reg=(await swReg)||await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  let j=null;try{j=await fetch(pushUrl('/push/publiek'),{cache:'no-store'}).then(r=>r.json())}catch(e){}
+  if(!j||!j.publiek)throw new Error('De koppeling bij Cloudflare antwoordt niet goed. Controleer de Weekmenu-link hieronder.');
+  let sub=await reg.pushManager.getSubscription();
+  const oud=sub&&sub.options&&sub.options.applicationServerKey;
+  if(sub&&oud&&b64u(oud)!==j.publiek){await sub.unsubscribe().catch(()=>{});sub=null}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uDec(j.publiek)});
+  pushSub=sub;
+  if(!pushId){pushId='p'+rnd(16);ls.set('oo-push',pushId)}
+  await savePush();
+  pushBusy=false;renderPush('Meldingen staan aan. Je krijgt zo een testmelding.');
+  setTimeout(()=>pushTest(),1200);
+ }catch(e){console.error(e);pushBusy=false;renderPush(e&&/Cloudflare/.test(e.message)?e.message:'Aanzetten lukte niet. Probeer het later nog eens.')}
+}
+async function pushTest(){const u=pushUrl('/push/stuur');if(!u)return null;return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({g:code,naam:'Onder ons',tekst:'Meldingen staan aan op deze telefoon.',alleen:pushId})}).then(r=>r.json()).catch(()=>null)}
+async function pushUitschakelen(){
+ pushBusy=true;renderPush();
+ const id=pushId,sub=pushSub;pushSub=null;pushId='';ls.set('oo-push',null);
+ try{if(sub)await sub.unsubscribe()}catch(e){}
+ try{if(id)await roomZet({push:{[id]:F.deleteField()}})}catch(e){}
+ pushBusy=false;renderPush('Meldingen staan uit op deze telefoon.');
+}
+$('#pushBtn').onclick=()=>pushAan()?pushUitschakelen():pushInschakelen();
+$('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');const r=await pushTest();renderPush(r&&r.verstuurd?'Testmelding verstuurd. Zie je niets? Kijk bij de meldingen-instellingen van je telefoon.':'De testmelding lukte niet. Zet de meldingen uit en weer aan.')};
+swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
+
+// koppeling instellen: Weekmenu-link (?g=…) of direct het worker-adres (met ?k=…)
+$('#werkerBtn').onclick=async()=>{
+ const v=$('#werkerIn').value.trim(),n=$('#werkerNote');n.textContent='Bezig…';
+ try{
+  let url='';const u=new URL(v);
+  const g=(u.searchParams.get('g')||decodeURIComponent(u.hash.slice(1))).toLowerCase();
+  if(CODE_RE.test(g)&&g!==code){const s=await F.getDoc(F.doc(db,'gezin',g));url=s.exists()&&s.data().agendaUrl||'';if(!url)throw new Error('In dit Weekmenu staat nog geen agendakoppeling.')}
+  else if(u.protocol==='https:'&&u.searchParams.get('k'))url=u.href;
+  else throw new Error('Dit lijkt geen Weekmenu-link.');
+  const pu=new URL(url);pu.pathname='/push/publiek';const t=await fetch(pu.href,{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
+  if(!t||!t.publiek)throw new Error('De koppeling bij Cloudflare antwoordt niet. Staan de meldingen in het Weekmenu wel aan?');
+  await roomZet({w:await enc({u:url})});werker=url;$('#werkerIn').value='';n.textContent='Opgeslagen. Zet nu hierboven de meldingen aan.';renderPush();
+ }catch(e){n.textContent=e&&e.message&&!/URL/.test(e.message)?e.message:'Dit lijkt geen Weekmenu-link.'}
+};
+
+/* ---------- instellingen ---------- */
+function kleurKnoppen(el,gekozen,cb){el.innerHTML=KLEUREN.map(k=>'<button style="--k:'+k+'" data-k="'+k+'" aria-label="Kleur" aria-pressed="'+(k===gekozen)+'"></button>').join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.k)}}
+async function bewaarMij(naam,kleur){leden[me]={naam,kleur};await roomZet({leden:{[me]:await enc({naam,kleur})}})}
+$('#instBtn').onclick=()=>{
+ const m=leden[me]||{};$('#instNaam').value=m.naam||'';
+ kleurKnoppen($('#kleurInst'),kleurVan(me),k=>{bewaarMij(($('#instNaam').value.trim()||m.naam||'Ik').slice(0,30),k).catch(fout);render()});
+ $('#ver').textContent=APP_VERSION;$('#deelNote').textContent='';renderPush();$('#dlgInst').showModal();document.activeElement&&document.activeElement.blur();$('#dlgInst').scrollTop=0;
+};
+$('#instNaam').onchange=()=>{const n=$('#instNaam').value.trim().slice(0,30);if(n)bewaarMij(n,kleurVan(me)).catch(fout)};
+$('#instDicht').onclick=()=>$('#dlgInst').close();
+async function deel(){const u=linkVan();if(navigator.share){try{await navigator.share({title:'Onder ons',text:'Onze eigen berichtenapp. Open deze link en zet hem op je beginscherm:',url:u});return true}catch(e){if(e&&e.name==='AbortError')return true}}return kopie()}
+async function kopie(){try{await navigator.clipboard.writeText(linkVan());$('#deelNote').textContent='Gekopieerd.';return true}catch(e){$('#deelNote').textContent=linkVan();return false}}
+$('#deelBtn').onclick=deel;$('#kopieBtn').onclick=kopie;
+$('#deel2').onclick=deel;$('#deelKlaar').onclick=()=>$('#dlgDeel').close();
+
+/* ---------- iPhone: toetsenbord en beginscherm ---------- */
+const vv=window.visualViewport;
+function pasAan(){if(!vv)return;const r=document.documentElement.style;r.setProperty('--vh',vv.height+'px');r.setProperty('--top',vv.offsetTop+'px');document.body.classList.toggle('kb',innerHeight-vv.height>120);
+ const L=$('#list');if(pasAan.onder)L.scrollTop=L.scrollHeight}
+if(vv){vv.addEventListener('resize',()=>{const L=$('#list');pasAan.onder=L.scrollHeight-L.scrollTop-L.clientHeight<120;pasAan()});vv.addEventListener('scroll',pasAan)}
+T.addEventListener('focus',()=>{setTimeout(()=>{window.scrollTo(0,0);pasAan()},300)});
+$('#tipDicht').onclick=()=>{ls.set('oo-tipthuis','1');$('#tipThuis').hidden=true};
+$('#tipMeldDicht').onclick=()=>{ls.set('oo-tipmeld','1');$('#tipMeld').hidden=true};
+
+/* ---------- automatisch bijwerken ---------- */
+async function checkUpdate(){
+ try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
+  const m=t.match(/APP_VERSION='([^']+)'/);
+  if(m&&m[1]!==APP_VERSION&&!document.querySelector('dialog[open]')&&!T.value){let k='';try{k=sessionStorage.getItem('oo-upd')}catch(e){}if(k===m[1])return;try{sessionStorage.setItem('oo-upd',m[1])}catch(e){}
+   const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.href)}}catch(e){}
+}
+try{const u=new URL(location.href);if(u.searchParams.has('v')){u.searchParams.delete('v');history.replaceState(null,'',u.href)}}catch(e){}
+setTimeout(checkUpdate,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+
+/* ---------- start ---------- */
+async function zetSleutel(l){
+ code=l.code;keyStr=l.key;
+ K=await crypto.subtle.importKey('raw',b64uDec(keyStr),'AES-GCM',false,['encrypt','decrypt']);
+ ls.set('oo-link',code+'.'+keyStr);await idbZet('sleutel',keyStr);
+ // link in de adresbalk laten staan, zodat "Zet op beginscherm" hem meeneemt
+ history.replaceState(null,'',location.pathname+location.search+'#'+code+'.'+keyStr);
+}
+function toonApp(){
+ $('#start').hidden=true;$('#app').hidden=false;
+ $('#tipThuis').hidden=!isIos||navigator.standalone||ls.get('oo-tipthuis')==='1';
+ renderPush();render();
+}
+let startKleur=KLEUREN[0];
+function toonWie(){
+ $('#stapLink').hidden=true;$('#stapWie').hidden=false;
+ const b=Object.entries(leden);$('#wieBestaand').hidden=!b.length;
+ $('#wieLijst').innerHTML=b.map(([id,v])=>'<button class="btn" data-id="'+esc(id)+'"><i style="--k:'+kleurVan(id)+'"></i>Ik ben '+esc(v.naam)+'</button>').join('');
+ const bezet=b.map(([,v])=>v.kleur);startKleur=KLEUREN.find(k=>!bezet.includes(k))||KLEUREN[0];
+ kleurKnoppen($('#kleurStart'),startKleur,k=>startKleur=k);
+}
+$('#wieLijst').onclick=e=>{const b=e.target.closest('button');if(!b)return;me=b.dataset.id;ls.set('oo-me',me);syncPush();toonApp();markeer()};
+let nieuwGesprek=false;
+$('#wieBtn').onclick=async()=>{
+ const naam=$('#naamIn').value.trim().slice(0,30);if(!naam){$('#wieNote').textContent='Vul je naam in.';$('#naamIn').focus();return}
+ me='m'+rnd(12);ls.set('oo-me',me);
+ try{await bewaarMij(naam,startKleur)}catch(e){fout(e,'Opslaan lukte niet. Controleer je verbinding.');$('#wieNote').textContent=$('#note').textContent;return}
+ syncPush();toonApp();
+ if(nieuwGesprek){$('#deelLink').textContent=linkVan();$('#dlgDeel').showModal()}
+};
+async function verbind(){
+ await startFirebase();
+ let eerste=true;
+ watchRoom(()=>{
+  if(eerste){eerste=false;if(me&&leden[me])toonApp();else{if(me&&!leden[me]&&Object.keys(leden).length)me='';toonWie()}}
+  syncPush();if(!$('#app').hidden){render();renderPush()}
+ });
+ watchMsgs();
+}
+$('#nieuwBtn').onclick=async()=>{nieuwGesprek=true;me='';ls.set('oo-me',null);await zetSleutel({code:rnd(32),key:b64u(crypto.getRandomValues(new Uint8Array(32)))});await verbind()};
+$('#linkBtn').onclick=async()=>{const l=leesLink($('#linkIn').value);if(!l){$('#linkNote').textContent='Dit is geen geldige koppellink. Kopieer de hele link.';return}if(l.code+'.'+l.key!==ls.get('oo-link')){me='';ls.set('oo-me',null)}await zetSleutel(l);await verbind()};
+
+const uitLink=leesLink(location.hash)||leesLink(ls.get('oo-link')||'');
+if(uitLink){
+ if(uitLink.code+'.'+uitLink.key!==ls.get('oo-link')){me='';ls.set('oo-me',null)}
+ await zetSleutel(uitLink);
+ if(me&&ls.get(BK+'room-'+code)){try{await roomVerwerk(JSON.parse(ls.get(BK+'room-'+code)))}catch(e){}if(leden[me])toonApp()}
+ try{await verbind()}catch(e){console.error(e);note('Geen verbinding. Probeer het zo nog eens.');toonApp()}
+}else $('#start').hidden=false;
+</script>
+</body>
+</html>
