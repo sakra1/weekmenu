@@ -328,7 +328,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11z';
+const APP_VERSION='2026-12-12a';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -514,7 +514,7 @@ async function duelStaat(){
 }
 async function renderDuel(){
  const b=$('#duelBalk');if(!b)return;
- if(!VRAGEN){try{VRAGEN=(await import('./dierenvragen.js?v='+APP_VERSION)).default}catch(e){VRAGEN=[]}}
+ if(!VRAGEN){try{const t=await (await fetch('dierenvragen.dat?v='+APP_VERSION)).text(),b=Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0)),k=new TextEncoder().encode('onder-ons-dierenvraag');b.forEach((x,i)=>b[i]=x^k[i%k.length]);VRAGEN=JSON.parse(new TextDecoder().decode(b))}catch(e){VRAGEN=[]}}
  const a=anderen()[0];if(!me||!a||!VRAGEN.length){b.hidden=true;return}
  const st=await duelStaat();if(!st.q){b.hidden=true;return}
  const ik=st.ant[me]!=null,zij=st.ant[a]!=null,sc=(st.stand[me]||0)+' – '+(st.stand[a]||0);
