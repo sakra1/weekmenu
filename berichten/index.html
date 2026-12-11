@@ -30,7 +30,7 @@ header .ti{flex:1}
 .avgroot{width:84px;height:84px;border-radius:50%;border:0;display:grid;place-items:center;font-size:30px;font-weight:700;color:#fff;background:var(--k) center/cover;cursor:pointer;flex:none}
 .mijav .klein{flex:1}
 header h1{margin:0;font-size:19px;line-height:1.15;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header small{display:block;font-size:13px;opacity:.9}
+header small{display:block;font-size:13px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header small:empty{display:none}
 .ib{min-width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:20px;cursor:pointer}
 .ib.gear{width:52px;height:52px;display:grid;place-items:center;padding:0}
@@ -217,6 +217,9 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
  </div>
  <input type="file" id="avIn" accept="image/*" hidden>
 
+ <h3>Trouwdag</h3>
+ <input class="veld" type="date" id="trouwIn" aria-label="Jullie trouwdag" style="margin-top:4px">
+
  <h3>Meldingen</h3>
  <div class="knoppen" style="margin-top:4px"><button class="btn" id="pushBtn">🔔 Meldingen aan</button><button class="btn" id="pushTest" hidden>Test</button></div>
  <p class="klein" id="pushNote"></p>
@@ -275,7 +278,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11n';
+const APP_VERSION='2026-12-11o';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -311,7 +314,7 @@ let code='',keyStr='',me=ls.get('oo-me')||'';
 
 /* ---------- toestand ---------- */
 let F=null,db=null,roomRef=null,chatCol=null;
-let alias={},ruw=[],room={},leden={},gel={},ont={},typt={},pushDoc={},werker='';
+let trouwdag='',alias={},ruw=[],room={},leden={},gel={},ont={},typt={},pushDoc={},werker='';
 let msgs=[],lim=60,meer=false,unsubMsgs=null,eersteKeer=true;
 const cache=new Map();      // id -> {c, r, val}
 const fotos=new Map();      // fotoId -> blob-URL of Promise
@@ -339,6 +342,7 @@ async function roomVerwerk(d){
  if(me&&alias[me]&&alias[me]!==me){me=alias[me];ls.set('oo-me',me)}
  leden=l;gel=room.gel||{};ont=room.ont||{};typt=room.typt||{};pushDoc=room.push&&typeof room.push==='object'?room.push:{};
  const w=await decOf(room.w);werker=w&&typeof w.u==='string'?w.u:'';
+ const td=await decOf(room.dag);trouwdag=td&&/^\d{4}-\d{2}-\d{2}$/.test(td.d||'')?td.d:'';
 }
 watchRoom.nr=0;
 function watchRoom(cb){
@@ -423,10 +427,19 @@ function renderKop(){
  $('#titel').textContent=naam;const af=a.length&&leden[a[0]].foto;$('#av').textContent=af?'':(a.length?[...naamVan(a[0])][0].toUpperCase():'💬');
  $('#av').setAttribute('style',a.length?'background-color:'+kleurVan(a[0])+(af?';background-image:url('+af+')':''):'');
  const nu=Date.now(),tikt=a.filter(id=>nu-(typt[id]||0)<7000);
- $('#sub').textContent=tikt.length?'typt…':a.length?'':'Wacht op je partner…';
+ $('#sub').textContent=tikt.length?'typt…':trouwTekst()||(a.length?'':'Wacht op je partner…');
  clearTimeout(renderKop.t);if(tikt.length)renderKop.t=setTimeout(renderKop,2000);
  const n=ongelezen();document.title=(n?'('+n+') ':'')+'Onder ons';
 }
+// aftellen naar de trouwdag (staat versleuteld in het gesprek)
+function trouwTekst(){
+ if(!trouwdag)return '';
+ const [y,m,d]=trouwdag.split('-').map(Number),nu=new Date(),van=new Date(nu.getFullYear(),nu.getMonth(),nu.getDate());
+ let jaar=van.getFullYear(),dag=new Date(jaar,m-1,d);if(dag<van)dag=new Date(++jaar,m-1,d);
+ const n=Math.round((dag-van)/864e5),j=jaar-y;if(j<1)return '';
+ return n===0?'🎉 Vandaag '+j+' jaar getrouwd!':n===1?'💍 Morgen '+j+' jaar getrouwd':'💍 Nog '+n+' dagen tot '+j+' jaar getrouwd';
+}
+setInterval(()=>{if(!$('#app').hidden)renderKop()},3600e3);
 const ongelezen=()=>msgs.filter(m=>m.m!==me&&m.t>(gel[me]||0)).length;
 
 /* gelezen en ontvangen bijhouden */
@@ -642,8 +655,9 @@ $('#avWeg').onclick=async()=>{try{await bewaarMij(naamVan(me),kleurVan(me),'');r
 $('#instBtn').onclick=()=>{
  const m=leden[me]||{};$('#instNaam').value=m.naam||'';
  kleurKnoppen($('#kleurInst'),kleurVan(me),k=>{bewaarMij(($('#instNaam').value.trim()||m.naam||'Ik').slice(0,30),k).catch(fout);render();renderAvInst()});
- renderPush.gezien=false;renderPush.wijzig=false;renderAvInst();renderPersonen();$('#ver').textContent=APP_VERSION;$('#deelNote').textContent='';renderPush();$('#dlgInst').showModal();document.activeElement&&document.activeElement.blur();$('#dlgInst').scrollTop=0;
+ $('#trouwIn').value=trouwdag;renderPush.gezien=false;renderPush.wijzig=false;renderAvInst();renderPersonen();$('#ver').textContent=APP_VERSION;$('#deelNote').textContent='';renderPush();$('#dlgInst').showModal();document.activeElement&&document.activeElement.blur();$('#dlgInst').scrollTop=0;
 };
+$('#trouwIn').onchange=async()=>{const v=$('#trouwIn').value;if(v&&!/^\d{4}-\d{2}-\d{2}$/.test(v))return;trouwdag=v;try{await roomZet({dag:v?await enc({d:v}):F.deleteField()})}catch(e){fout(e)}renderKop()};
 $('#instNaam').onchange=()=>{const n=$('#instNaam').value.trim().slice(0,30);if(n)bewaarMij(n,kleurVan(me)).catch(fout)};
 $('#instDicht').onclick=()=>$('#dlgInst').close();
 // Firebase-regels met jullie gezinscode en gesprekscode erin (de versie op GitHub heeft lege plekken)
