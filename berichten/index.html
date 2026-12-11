@@ -540,7 +540,7 @@ function toonDuel(st){
     return '<button class="btn '+(i===q.g?'goed':(wie?'fout':''))+'" disabled>'+esc(t)+(wie?'<small>'+wie+'</small>':'')+'</button>'}).join('')+'</div>'}
   else{h+='<p>Jij: <b>'+fmt(ik)+'</b><br>'+esc(naamVan(a))+': <b>'+(zij!=null?fmt(zij):'nog niet…')+'</b><br>Goed antwoord: <b>'+fmt(q.s)+'</b></p>'}
   if(zij==null)h+='<p class="klein">'+esc(naamVan(a))+' heeft nog niet geantwoord.</p>';
-  else{const p=punten(q,st.ant);h+='<p><b>'+(p[me]&&p[a]?'Allebei een punt! 🤝':p[me]?'Jij wint vandaag! 🏆':p[a]?esc(naamVan(a))+' wint vandaag! 🏆':'Niemand een punt vandaag.')+'</b></p>'}
+  else{const p=punten(q,st.ant),w=st.ronde?'deze vraag':'vandaag';h+='<p><b>'+(p[me]&&p[a]?'Allebei een punt! 🤝':p[me]?'Jij wint '+w+'! 🏆':p[a]?esc(naamVan(a))+' wint '+w+'! 🏆':(st.ronde?'Niemand een punt voor deze vraag.':'Niemand een punt vandaag.'))+'</b></p>'}
   if(q.u)h+='<div class="uitleg">💡 '+esc(q.u)+'</div>';
   if(zij!=null&&st.ronde<MAX_EXTRA)h+='<div class="knoppen" style="justify-content:center"><button class="btn pri" id="duelMeer">➕ Nog een vraag</button></div>';
  }
