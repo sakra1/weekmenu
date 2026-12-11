@@ -250,7 +250,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11e';
+const APP_VERSION='2026-12-11f';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -659,6 +659,7 @@ function toonApp(){
 }
 let startKleur=KLEUREN[0];
 function toonWie(){
+ $('#start').hidden=false;$('#app').hidden=true;
  $('#stapLink').hidden=true;$('#stapWie').hidden=false;
  const b=Object.entries(leden);$('#wieBestaand').hidden=!b.length;
  $('#wieLijst').innerHTML=b.map(([id,v])=>'<button class="btn" data-id="'+esc(id)+'"><i style="'+avStijl(id)+'"></i>Ik ben '+esc(v.naam)+'</button>').join('');
