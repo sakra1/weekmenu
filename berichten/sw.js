@@ -40,12 +40,13 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { tekst: e.data ? e.data.text() : '' }; }
   e.waitUntil((async () => {
-    let titel = d.titel || 'Onder ons', tekst = d.tekst || 'Nieuw bericht';
+    // De iPhone zet de appnaam (Onder ons) al boven elke melding, dus die niet nog eens als titel.
     const proef = !!d.test;
+    let titel = proef ? '🔔 Meldingen staan aan' : 'Nieuw bericht', tekst = d.tekst || 'Nieuw bericht';
     if (typeof d.tekst === 'string' && d.tekst.startsWith('e1.')) {
       try {
         const o = await ontsleutel(d.tekst);
-        if (o) { titel = o.n || 'Onder ons'; tekst = o.x || 'Nieuw bericht'; }
+        if (o) { titel = o.n || 'Nieuw bericht'; tekst = o.x || 'Nieuw bericht'; }
         else tekst = 'Nieuw bericht';
       } catch (x) { tekst = 'Nieuw bericht'; }
     }

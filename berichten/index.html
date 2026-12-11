@@ -250,7 +250,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11f';
+const APP_VERSION='2026-12-11g';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -571,7 +571,7 @@ async function pushInschakelen(){
   setTimeout(()=>pushTest(),1200);
  }catch(e){console.error(e);pushBusy=false;renderPush(e&&/Cloudflare/.test(e.message)?e.message:'Aanzetten lukte niet. Probeer het later nog eens.')}
 }
-async function pushTest(){const u=pushUrl('/push/stuur');if(!u)return null;return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({g:code,naam:'Onder ons',tekst:'Meldingen staan aan op deze telefoon.',alleen:pushId})}).then(r=>r.json()).catch(()=>null)}
+async function pushTest(){const u=pushUrl('/push/stuur');if(!u)return null;return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({g:code,naam:'Onder ons',tekst:'Je krijgt hier een melding bij elk nieuw bericht.',alleen:pushId})}).then(r=>r.json()).catch(()=>null)}
 async function pushUitschakelen(){
  pushBusy=true;renderPush();
  const id=pushId,sub=pushSub;pushSub=null;pushId='';ls.set('oo-push',null);
