@@ -118,13 +118,13 @@ body{overscroll-behavior:none}
 .bib .sub{margin:14px 0 6px}
 #recNote{margin:6px 0 0;font-size:13px;color:var(--mute)}
 .ahl{position:relative;display:inline-flex;align-items:center;justify-content:center;height:30px;margin:0 0 2px;border-radius:8px;cursor:pointer;font-style:normal}
-.ahl .fav{width:30px;height:30px;display:block;border-radius:7px;object-fit:contain}
-/* wit rond het logo laten wegvallen tegen de achtergrond van de regel (ook de gele van vandaag) */
-@media(prefers-color-scheme:light){.ahl .fav{mix-blend-mode:multiply}}
+/* het icoontje van AH heeft een wit randje: iets inzoomen en bijknippen tot een afgerond vierkant */
+.ahl .favw{display:block;width:30px;height:30px;border-radius:7px;overflow:hidden;font-style:normal}.ahl .fav{width:100%;height:100%;display:block;object-fit:cover;transform:scale(1.22)}
+.ahl.nofav .favw{display:none}
 .ahl .txt{display:none;font:800 12px/1 Figtree,sans-serif;font-style:normal;color:#fff;white-space:nowrap}
 .ahl.nofav{background:#00a0e2;padding:0 10px}.ahl.nofav.ander{background:var(--mute)}
 .ahl.nofav .fav{display:none}.ahl.nofav .txt{display:inline}
-@media(max-height:700px){.ahl{height:24px}.ahl .fav{width:24px;height:24px;border-radius:6px}}
+@media(max-height:700px){.ahl{height:24px}.ahl .favw{width:24px;height:24px;border-radius:6px}}
 .ahl::after{content:"";position:absolute;inset:-8px -10px -6px}
 .btn.msgb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:420px){.top{gap:6px;padding:10px}h1{font-size:24px;overflow:hidden}h1 small{font-size:13px}.ib{min-width:38px;height:40px;padding:0 6px}.ib.txt{font-size:14px}}
@@ -405,7 +405,7 @@ const isAh=u=>{try{return /(^|\.)(ah|allerhande)\.nl$|(^|\.)ah\.app\.link$/.test
 // icoontje van de site van het recept (bij AH het AH-logo)
 // eerst het grote app-icoon (scherp), anders favicon.ico, anders tekst
 const favOf=u=>{try{return (isAh(u)?'https://www.ah.nl':new URL(u).origin)+'/apple-touch-icon.png'}catch(e){return ''}};
-window.favFout=function(img){const p=img.parentNode;if(!img.dataset.ico){img.dataset.ico='1';img.src=img.src.replace(/apple-touch-icon\.png$/,'favicon.ico')}else p.classList.add('nofav')}
+window.favFout=function(img){const p=img.closest('.ahl');if(!img.dataset.ico){img.dataset.ico='1';img.src=img.src.replace(/apple-touch-icon\.png$/,'favicon.ico')}else p.classList.add('nofav')}
 const recOf=d=>ahUrl(rec[d]);
 const dishOf=d=>Object.prototype.hasOwnProperty.call(menu,d)?String(menu[d]??''):(DEFAULTS[d]||'');
 const note=t=>{$('#note').textContent=t||''};
@@ -497,7 +497,7 @@ function render(){
   const date=addDays(week,d),isT=ymd(date)===today;if(isT)todayIdx=d;
   const t=isT?' today':'',calT=calTOf(d),dish=calT?'':dishOf(d);
   let n=0,open=0;for(const m of members){const s=eff(d,m.id);if(s==='thuis'||s==='laat')n++;else if(!s)open++}openAll+=open;
-  h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b><i class="dl">${DAYS[d].slice(0,2)} ${date.getDate()}</i>${!calT&&dish&&recOf(d)?`<i class="ahl${isAh(recOf(d))?'':' ander'}" data-rec="${d}" role="link" aria-label="Recept openen"><img class="fav" src="${esc(favOf(recOf(d)))}" alt="" onerror="favFout(this)"><em class="txt">${isAh(recOf(d))?'AH':'Recept'}</em></i>`:''}</b>${calT?`<span class="calm" title="Uit de gezinsagenda"><i aria-hidden="true">📅</i>${esc(calT)}</span>`:dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
+  h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b><i class="dl">${DAYS[d].slice(0,2)} ${date.getDate()}</i>${!calT&&dish&&recOf(d)?`<i class="ahl${isAh(recOf(d))?'':' ander'}" data-rec="${d}" role="link" aria-label="Recept openen"><i class="favw"><img class="fav" src="${esc(favOf(recOf(d)))}" alt="" onerror="favFout(this)"></i><em class="txt">${isAh(recOf(d))?'AH':'Recept'}</em></i>`:''}</b>${calT?`<span class="calm" title="Uit de gezinsagenda"><i aria-hidden="true">📅</i>${esc(calT)}</span>`:dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
   h+=`<div class="cnt${t}"><b>${members.length?n:'–'}</b>${open&&members.length?`<i>+${open} ?</i>`:''}</div>`;
   h+=members.map(m=>{const s=eff(d,m.id),c=!st(d,m.id)&&s?' cal':'';return `<button class="st${t}${m.id===me?' mine':''}${c}" data-d="${d}" data-m="${esc(m.id)}" data-v="${s}" aria-label="${esc(m.name)} ${DAYS[d].toLowerCase()}: ${s||'onbekend'}${c?' (automatisch)':''}"${c?' title="Automatisch (agenda of standaard)"':''}><span>${SYM[s]}</span></button>`}).join('');
  }
@@ -855,7 +855,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11o';
+const APP_VERSION='2026-12-11p';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
