@@ -255,7 +255,7 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
  <details>
   <summary>Hoe werkt het?</summary>
   <p class="klein">Berichten en foto's worden op je telefoon versleuteld. De sleutel zit in de koppellink en staat alleen op jullie telefoons; Firebase en Cloudflare zien alleen onleesbare tekst.</p>
-  <p class="klein">🕓 nog niet verstuurd, open bolletje ✓ verstuurd, groen bolletje ✓ gelezen. Lang drukken op een bericht: reageren, antwoorden, kopiëren of verwijderen. Twee keer tikken: ❤️.</p>
+  <p class="klein">🕓 nog niet verstuurd, open hartje: verstuurd, rood hartje: gelezen. Lang drukken op een bericht: reageren, antwoorden, kopiëren of verwijderen. Twee keer tikken: ❤️.</p>
   <p class="klein">Versie <span id="ver"></span></p>
  </details>
 </dialog>
@@ -279,7 +279,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11r';
+const APP_VERSION='2026-12-11s';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -387,8 +387,8 @@ function dagLabel(t){const d=new Date(t),n=new Date();const s=x=>new Date(x.getF
  return DAG[d.getDay()]+' '+d.getDate()+' '+MAAND[d.getMonth()]+(d.getFullYear()!==n.getFullYear()?' '+d.getFullYear():'')}
 const linkify=s=>esc(s).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)'"]/g,u=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>');
 const alleenEmoji=s=>{const t=s.trim();if(!t||t.length>16)return false;return /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\s)+$/u.test(t)&&/\p{Extended_Pictographic}/u.test(t)};
-const SVG1='<svg class="vk" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" stroke-width="1.5"/><path d="M5 8.3l2 2 4-4.3"/></svg>';
-const SVG2='<svg class="vk gel" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#22c55e" stroke="#fff" stroke-width="1.2"/><path d="M5 8.3l2 2 4-4.3" stroke="#fff"/></svg>';
+const SVG1='<svg class="vk" viewBox="0 0 16 16"><path d="M8 14.2C4.2 11.6 1.6 9.3 1.6 6.3c0-2.1 1.6-3.7 3.5-3.7 1.3 0 2.3.7 2.9 1.7.6-1 1.6-1.7 2.9-1.7 1.9 0 3.5 1.6 3.5 3.7 0 3-2.6 5.3-6.4 7.9z" stroke-width="1.5"/></svg>';
+const SVG2='<svg class="vk gel" viewBox="0 0 16 16"><path d="M8 14.2C4.2 11.6 1.6 9.3 1.6 6.3c0-2.1 1.6-3.7 3.5-3.7 1.3 0 2.3.7 2.9 1.7.6-1 1.6-1.7 2.9-1.7 1.9 0 3.5 1.6 3.5 3.7 0 3-2.6 5.3-6.4 7.9z" fill="#ff2d6f" stroke="#fff" stroke-width="1.2"/></svg>';
 const KLOK='<svg viewBox="0 0 16 11" style="width:12px"><circle cx="8" cy="5.5" r="4.5"/><path d="M8 3v2.7l1.7 1"/></svg>';
 function vinkjes(m){
  if(m.pend)return KLOK;
