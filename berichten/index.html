@@ -224,9 +224,12 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
 
  <details id="werkerBlok">
   <summary>Koppeling voor meldingen <span id="werkerStatus"></span></summary>
+  <p class="klein" id="werkerOk">✓ Gekoppeld. Je hoeft hier niets meer te doen. <button class="btn" id="werkerWijzig" style="padding:4px 10px;font-size:13px">Wijzigen</button></p>
+  <div id="werkerInvoer">
   <p class="klein">Plak hier één keer je <b>Weekmenu-link</b>; de meldingen gaan via dezelfde koppeling bij Cloudflare. Dit hoeft maar op één telefoon.</p>
   <input class="veld" id="werkerIn" placeholder="Weekmenu-link" autocomplete="off" autocapitalize="off" spellcheck="false">
   <div class="knoppen r"><button class="btn" id="werkerBtn">Opslaan</button></div>
+  </div>
   <p class="klein" id="werkerNote"></p>
  </details>
  <details id="personenBlok" hidden>
@@ -261,7 +264,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11i';
+const APP_VERSION='2026-12-11j';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -546,15 +549,16 @@ async function pushStuur(voorbeeld){
 function renderPush(msg){
  const b=$('#pushBtn'),t=$('#pushTest'),n=$('#pushNote');
  const kan=pushKan();b.hidden=!kan||!werker;t.hidden=!kan||!pushAan()||!werker;b.disabled=t.disabled=pushBusy;
- b.textContent=pushAan()?'🔕 Meldingen uit':'🔔 Meldingen aan';
- $('#werkerStatus').textContent=werker?'✓':'(nog niet ingesteld)';
- $('#werkerBlok').open=!werker&&kan;
+ b.textContent=pushAan()?'Uitzetten':'🔔 Meldingen aan';
+ $('#werkerStatus').textContent=werker?'✓ gekoppeld':'(nog niet ingesteld)';
+ if(!renderPush.wijzig){$('#werkerOk').hidden=!werker;$('#werkerInvoer').hidden=!!werker}
+ if(!werker||!renderPush.gezien){$('#werkerBlok').open=!werker&&kan;renderPush.gezien=true}
  $('#tipMeld').hidden=!kan||pushAan()||!werker||ls.get('oo-tipmeld')==='1'||!pushChecked;
  if(msg){n.textContent=msg;return}
  if(!kan)n.textContent=isIos&&!navigator.standalone?'Meldingen op de iPhone: zet de app op je beginscherm (Deel → Zet op beginscherm) en open hem daarvandaan.':isIos?'Meldingen werken vanaf iOS 16.4. Werk de iPhone bij.':'Deze browser kan geen meldingen ontvangen.';
  else if(!werker)n.textContent='Stel eerst hieronder de koppeling voor meldingen in.';
  else if(Notification.permission==='denied')n.textContent='Meldingen zijn geblokkeerd. Zet ze aan in de instellingen van je telefoon (bij Onder ons).';
- else n.textContent=pushAan()?'Deze telefoon krijgt een melding bij een nieuw bericht.':'Krijg een melding bij een nieuw bericht, ook als je telefoon op slot ligt.';
+ else n.textContent=pushAan()?'🔔 Meldingen staan aan: deze telefoon krijgt een melding bij een nieuw bericht.':'Krijg een melding bij een nieuw bericht, ook als je telefoon op slot ligt.';
 }
 const savePush=()=>{const k=pushSub.toJSON().keys||{};return roomZet({push:{[pushId]:{m:me,e:pushSub.endpoint,p:k.p256dh,a:k.auth,t:Date.now()}}})};
 function syncPush(){
@@ -595,6 +599,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 // koppeling instellen: Weekmenu-link (?g=…) of direct het worker-adres (met ?k=…)
+$('#werkerWijzig').onclick=()=>{renderPush.wijzig=true;$('#werkerOk').hidden=true;$('#werkerInvoer').hidden=false;$('#werkerIn').focus()};
 $('#werkerBtn').onclick=async()=>{
  const v=$('#werkerIn').value.trim(),n=$('#werkerNote');n.textContent='Bezig…';
  try{
@@ -605,7 +610,7 @@ $('#werkerBtn').onclick=async()=>{
   else throw new Error('Dit lijkt geen Weekmenu-link.');
   const pu=new URL(url);pu.pathname='/push/publiek';const t=await fetch(pu.href,{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
   if(!t||!t.publiek)throw new Error('De koppeling bij Cloudflare antwoordt niet. Staan de meldingen in het Weekmenu wel aan?');
-  await roomZet({w:await enc({u:url})});werker=url;$('#werkerIn').value='';n.textContent='Opgeslagen. Zet nu hierboven de meldingen aan.';renderPush();
+  await roomZet({w:await enc({u:url})});werker=url;renderPush.wijzig=false;$('#werkerIn').value='';n.textContent='Opgeslagen. Zet nu hierboven de meldingen aan.';renderPush();
  }catch(e){n.textContent=e&&e.message&&!/URL/.test(e.message)?e.message:'Dit lijkt geen Weekmenu-link.'}
 };
 
@@ -626,7 +631,7 @@ $('#avWeg').onclick=async()=>{try{await bewaarMij(naamVan(me),kleurVan(me),'');r
 $('#instBtn').onclick=()=>{
  const m=leden[me]||{};$('#instNaam').value=m.naam||'';
  kleurKnoppen($('#kleurInst'),kleurVan(me),k=>{bewaarMij(($('#instNaam').value.trim()||m.naam||'Ik').slice(0,30),k).catch(fout);render();renderAvInst()});
- renderAvInst();renderPersonen();$('#ver').textContent=APP_VERSION;$('#deelNote').textContent='';renderPush();$('#dlgInst').showModal();document.activeElement&&document.activeElement.blur();$('#dlgInst').scrollTop=0;
+ renderPush.gezien=false;renderPush.wijzig=false;renderAvInst();renderPersonen();$('#ver').textContent=APP_VERSION;$('#deelNote').textContent='';renderPush();$('#dlgInst').showModal();document.activeElement&&document.activeElement.blur();$('#dlgInst').scrollTop=0;
 };
 $('#instNaam').onchange=()=>{const n=$('#instNaam').value.trim().slice(0,30);if(n)bewaarMij(n,kleurVan(me)).catch(fout)};
 $('#instDicht').onclick=()=>$('#dlgInst').close();
