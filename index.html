@@ -108,6 +108,13 @@ body{overscroll-behavior:none}
 .btn.klaar svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btn.klaar:disabled{opacity:.75}
 .recrow{display:flex;gap:6px;margin-top:10px}.recrow .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);padding:0 12px;white-space:nowrap}.recrow .btn:not(.icon){flex:1 1 auto}.recrow .btn.icon{min-height:44px;width:44px;flex:none;font-size:24px;color:var(--mute)}
+.bib ul{list-style:none;margin:0;padding:0;max-height:min(260px,32dvh);overflow-y:auto;overscroll-behavior:contain;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+.bib li{display:flex;align-items:center;border-top:1px solid var(--line)}.bib li:first-child{border-top:0}
+.bib li.cur{background:light-dark(#fff3c2,#3a2f12)}
+.bibk{flex:1;min-height:46px;text-align:left;border:0;background:none;padding:6px 12px;font:700 21px/1.05 Caveat,cursive;color:var(--ink);cursor:pointer}
+.bibx{flex:none;min-width:46px;min-height:46px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;padding:0 10px}
+.bibx.armed{color:#fff;background:var(--red);font:600 13px Figtree,sans-serif;border-radius:8px;margin:4px}
+.bib .sub{margin:14px 0 6px}
 #recNote{margin:6px 0 0;font-size:13px;color:var(--mute)}
 .ahl.ander{background:var(--mute)}
 .ahl{display:inline-block;font:800 10px/1 Figtree,sans-serif;font-style:normal;color:#fff;background:#00a0e2;border-radius:5px;padding:4px 5px;margin-left:8px;vertical-align:2px;cursor:pointer}
@@ -224,6 +231,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <input class="in dish" id="menuIn" maxlength="80" autocomplete="off" placeholder="bijv. stamppot">
   <div class="recrow"><a class="btn" id="recOpen" target="_blank" rel="noopener" hidden>Recept openen</a><button class="btn icon" id="recDel" type="button" hidden aria-label="Recept weghalen" title="Recept weghalen">×</button></div>
   <p class="fl" id="recNote"></p>
+  <div class="bib" id="bibBox" hidden><h3 class="sub">Uit je recepten</h3><ul id="bibList"></ul></div>
   <div class="row"><button class="btn" value="cancel" type="submit" formnovalidate>Annuleren</button><button class="btn pri" value="ok" type="submit">Opslaan</button></div>
  </form>
 </dialog>
@@ -309,7 +317,9 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  </details>
  <details><summary>Recept van AH bij een gerecht</summary>
   <p>Zie je een recept in de AH-app: tik op Delen → Kopieer. Tik in Weekmenu op de dag en plak in het vak. De link en een korte naam van het gerecht worden ingevuld; tik op Opslaan. In het rooster staat dan "AH recept" bij die dag; tik erop om het recept te openen, en zet in de AH-app de ingrediënten op je lijstje.</p>
-</details>
+
+  <p>Elk gerecht dat je opslaat met een recept komt in <b>Uit je recepten</b>, onder het vak. Daar kies je het een volgende keer met één tik; typ een paar letters in het vak om te zoeken. Verwijderen: tik op × en daarna op Verwijderen?. De lijst is van het hele gezin.</p>
+ </details>
 <details><summary>Eten is klaar</summary>
   <p>Wie kookt zet in Instellingen (⚙︎) het vinkje "Ik kook" aan. Dan staat onderaan de knop Eten is klaar. Eén tik en iedereen die vandaag thuis eet (of nog niets heeft ingevuld) krijgt een melding. Wie later komt hoort dat zijn bord apart staat; wie niet mee-eet krijgt niets. In de berichten komt een regel dat het eten klaar is.</p>
 </details>
@@ -390,7 +400,7 @@ const note=t=>{$('#note').textContent=t||''};
 const cnote=t=>{$('#cnote').textContent=t||''};
 
 let week=fridayOf(new Date()),wk=ymd(week),code='';
-let members=[],menu={},att={},rec={},api=null,unsubWeek=null,editDay=0,armed=null;
+let members=[],menu={},att={},rec={},bib={},api=null,unsubWeek=null,editDay=0,armed=null;
 
 /* ---------- gezinscode uit de link, of eerder bewaard ---------- */
 const CODE_RE=/^[a-z0-9]{24,64}$/;
@@ -425,6 +435,7 @@ async function firebaseApi(cfg,code){
   setAtt(k,d,m,s){merge(wref(k),{att:{[d+'_'+m]:s||F.deleteField()}})},
   setRec(k,d,u){merge(wref(k),{rec:{[d]:u||F.deleteField()}})},
   saveMember(id,v){merge(fam,{members:{[id]:v}})},
+  saveRecept(id,v){merge(fam,{bib:{[id]:v||F.deleteField()}})},
   delMember(id){merge(fam,{members:{[id]:F.deleteField()}})},
   setPush(id,v){return F.setDoc(fam,{push:{[id]:v||F.deleteField()}},{merge:true})},
   watchMsgs(cb){const col=F.collection(db,'gezin',code,'berichten');const cut=Date.now()-WEEK_MS;F.getDocs(F.query(col,F.where('t','<',cut),F.limit(50))).then(o=>o.docs.forEach(d=>F.deleteDoc(d.ref).catch(()=>{}))).catch(()=>{});F.onSnapshot(F.query(col,F.where('t','>',cut),F.orderBy('t','desc'),F.limit(30)),s=>{cnote('');cb(s.docs.map(d=>d.data()))},e=>{console.error(e);cnote(e&&e.code==='permission-denied'?'Berichten staan nog niet aan: de Firebase-regels moeten nog worden bijgewerkt.':'Berichten konden niet worden geladen.')})},
@@ -437,7 +448,7 @@ function localApi(){
  let fm=null,fw=null,cur='',fmsg=null;
  const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
  const W=k=>S.weeks[k]=S.weeks[k]||{menu:{},att:{}};
- const emitM=()=>fm&&fm(Object.entries(S.members).map(([id,v])=>({id,...v})),{agendaUrl:S.agendaUrl,etenstijd:S.etenstijd,etenstijdTot:S.etenstijdTot});
+ const emitM=()=>fm&&fm(Object.entries(S.members).map(([id,v])=>({id,...v})),{agendaUrl:S.agendaUrl,etenstijd:S.etenstijd,etenstijdTot:S.etenstijdTot,bib:S.bib||{}});
  const emitW=()=>{if(fw){const w=S.weeks[cur]||{};fw(w.menu||{},w.att||{},w.rec||{})}};
  return{
   watchMembers(cb){fm=cb;emitM()},
@@ -446,6 +457,7 @@ function localApi(){
   setRec(k,d,u){const w=W(k);w.rec=w.rec||{};if(u)w.rec[d]=u;else delete w.rec[d];save();emitW()},
   setAtt(k,d,m,s){if(s)W(k).att[d+'_'+m]=s;else delete W(k).att[d+'_'+m];save();emitW()},
   saveMember(id,v){S.members[id]={...(S.members[id]||{}),...v};save();emitM()},
+  saveRecept(id,v){S.bib=S.bib||{};if(v)S.bib[id]=v;else delete S.bib[id];save();emitM()},
   setAgenda(url){if(url)S.agendaUrl=url;else delete S.agendaUrl;save();emitM()},
   setEtenstijd(t,e){if(t)S.etenstijd=t;else delete S.etenstijd;if(e)S.etenstijdTot=e;else delete S.etenstijdTot;save();emitM()},
   delMember(id){delete S.members[id];save();emitM()},
@@ -585,7 +597,7 @@ $('#grid').addEventListener('click',e=>{
  const a=e.target.closest('.ahl');
  if(a){const u=recOf(+a.dataset.rec);if(u){const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';l.click()}return}
  const c=e.target.closest('.dayc');
- if(c){editDay=+c.dataset.day;$('#menuDay').textContent=`${DAYS[editDay]} ${fmt(addDays(week,editDay))}`;$('#menuIn').value=calTOf(editDay)||dishOf(editDay);editRec=recOf(editDay);renderRec('');$('#dlgMenu').showModal();if(!editRec)$('#menuIn').focus()}
+ if(c){editDay=+c.dataset.day;$('#menuDay').textContent=`${DAYS[editDay]} ${fmt(addDays(week,editDay))}`;$('#menuIn').value=calTOf(editDay)||dishOf(editDay);editRec=recOf(editDay);renderRec('');bibArmed='';renderBib();$('#dlgMenu').showModal();if(!editRec&&!bibLijst().length)$('#menuIn').focus()}
 });
 let editRec='';
 function renderRec(msg){const o=$('#recOpen');o.hidden=!editRec;if(editRec)o.href=editRec;$('#recDel').hidden=!editRec;
@@ -606,14 +618,41 @@ function verwerkRecept(t){
  if(!u)return false;
  const n=kortNaam(t.slice(0,m.index))||kortNaam(naamUitLink(u));
  editRec=u;if(n)$('#menuIn').value=n;
- renderRec(n?'Recept en naam ingevuld. Pas de naam aan als je wilt en tik op Opslaan.':'Recept toegevoegd. Vul de naam in en tik op Opslaan.');
+ renderRec(n?'Recept en naam ingevuld. Pas de naam aan als je wilt en tik op Opslaan.':'Recept toegevoegd. Vul de naam in en tik op Opslaan.');renderBib();
  return true;
+}
+/* ---------- receptenbibliotheek ----------
+   Gezinsdocument, veld bib: {id: {n: naam, u: link, t: laatst gebruikt}}.
+   Elk gerecht dat je opslaat met een link komt erin; tik om te kiezen, × twee keer om te verwijderen. */
+let bibArmed='';
+const bibLijst=()=>Object.entries(bib).filter(([,v])=>v&&typeof v.n==='string'&&ahUrl(v.u)).map(([id,v])=>({id,n:v.n,u:ahUrl(v.u),t:+v.t||0}));
+function renderBib(){
+ const q=$('#menuIn').value.trim().toLowerCase(),alle=bibLijst();
+ $('#bibBox').hidden=!alle.length;if(!alle.length)return;
+ // zoeken op wat er in het vak staat, behalve als dat precies het gekozen recept is
+ const gekozen=alle.find(x=>x.u===editRec);
+ const f=q&&!(gekozen&&gekozen.n.toLowerCase()===q)?alle.filter(x=>x.n.toLowerCase().includes(q)):alle;
+ f.sort((a,b)=>b.t-a.t||a.n.localeCompare(b.n,'nl'));
+ $('#bibList').innerHTML=f.length?f.map(x=>`<li${x.u===editRec?' class="cur"':''}><button class="bibk" type="button" data-bib="${esc(x.id)}">${esc(x.n)}</button><button class="bibx${bibArmed===x.id?' armed':''}" type="button" data-bibx="${esc(x.id)}" aria-label="${esc(x.n)} verwijderen uit je recepten">${bibArmed===x.id?'Verwijderen?':'×'}</button></li>`).join(''):'<li><span class="bibk" style="font:14px Figtree,sans-serif;color:var(--mute)">Geen recept met deze naam.</span></li>';
+}
+$('#bibList').addEventListener('click',e=>{
+ const k=e.target.closest('[data-bib]'),x=e.target.closest('[data-bibx]');
+ if(k){const v=bib[k.dataset.bib];if(!v)return;bibArmed='';editRec=ahUrl(v.u);$('#menuIn').value=v.n;renderRec('Recept gekozen. Tik op Opslaan.');renderBib();return}
+ if(x){const id=x.dataset.bibx;if(bibArmed===id){bibArmed='';delete bib[id];api.saveRecept(id,null);renderBib()}else{bibArmed=id;renderBib();setTimeout(()=>{if(bibArmed===id){bibArmed='';renderBib()}},4000)}}
+});
+$('#menuIn').addEventListener('input',()=>{bibArmed='';renderBib()});
+// na opslaan: recept met link in de bibliotheek zetten (of bijwerken)
+function bewaarInBib(n,u){
+ if(!n||!u||!api.saveRecept)return;
+ const bestaand=bibLijst().find(x=>x.u===u);
+ const id=bestaand?bestaand.id:'r'+makeCode().slice(0,10);
+ const v={n:n.slice(0,80),u,t:Date.now()};bib[id]=v;api.saveRecept(id,v);
 }
 // plakken in het vak zelf werkt ook: link eruit halen (anders kapt het vak de tekst af)
 $('#menuIn').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData)?.getData('text')||'';if(/https?:\/\//.test(t)){e.preventDefault();verwerkRecept(t)}});
-$('#recDel').onclick=()=>{editRec='';renderRec('Recept weggehaald. Tik op Opslaan.')};
+$('#recDel').onclick=()=>{editRec='';renderRec('Recept weggehaald. Tik op Opslaan.');renderBib()};
 $('#dlgMenu').addEventListener('close',()=>{if($('#dlgMenu').returnValue!=='ok')return;
- const nr=$('#menuIn').value.trim()?editRec:'';if(nr!==recOf(editDay)){if(nr)rec[editDay]=nr;else delete rec[editDay];api.setRec(wk,editDay,nr||null);render()}
+ const nr=$('#menuIn').value.trim()?editRec:'';bewaarInBib($('#menuIn').value.trim(),nr);if(nr!==recOf(editDay)){if(nr)rec[editDay]=nr;else delete rec[editDay];api.setRec(wk,editDay,nr||null);render()}
  const v=$('#menuIn').value.trim(),def=DEFAULTS[editDay]||'';if(v&&v===calTOf(editDay))return;if(dishOf(editDay)!==v){const nv=(v===def||(!v&&!def))?null:v;if(nv===null)delete menu[editDay];else menu[editDay]=nv;render();api.setMenu(wk,editDay,nv)}});
 /* ---------- berichten ---------- */
 let msgs=[],showAll=false,me='';
@@ -804,7 +843,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11i';
+const APP_VERSION='2026-12-11j';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
@@ -844,7 +883,7 @@ else{
  try{api=FIREBASE_CONFIG?await firebaseApi(FIREBASE_CONFIG,code):localApi()}
  catch(e){console.error(e);api=localApi();note('Kan de gedeelde lijst niet laden. Wat je nu invult blijft alleen op dit apparaat.')}
  if(!FIREBASE_CONFIG)note('Proefmodus: nog niet gekoppeld aan de gedeelde opslag. Gegevens blijven op dit apparaat.');
- api.watchMembers((list,doc)=>{members=list.filter(m=>typeof m.name==='string').sort((a,b)=>(a.order||0)-(b.order||0));agendaUrl=doc&&typeof doc.agendaUrl==='string'?doc.agendaUrl:'';pushDoc=doc&&doc.push&&typeof doc.push==='object'?doc.push:{};syncPush();renderPush();etenstijd=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijd||'')?doc.etenstijd:'18:00';etenstijdTot=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijdTot||'')?doc.etenstijdTot:'';render();loadCal()});
+ api.watchMembers((list,doc)=>{members=list.filter(m=>typeof m.name==='string').sort((a,b)=>(a.order||0)-(b.order||0));agendaUrl=doc&&typeof doc.agendaUrl==='string'?doc.agendaUrl:'';pushDoc=doc&&doc.push&&typeof doc.push==='object'?doc.push:{};syncPush();renderPush();etenstijd=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijd||'')?doc.etenstijd:'18:00';etenstijdTot=doc&&/^\d{2}:\d{2}$/.test(doc.etenstijdTot||'')?doc.etenstijdTot:'';bib=doc&&doc.bib&&typeof doc.bib==='object'?doc.bib:{};if($('#dlgMenu').open)renderBib();render();loadCal()});
  openWeek();
  api.watchMsgs(list=>{msgs=list;renderMsgs();scheduleSeen()});
  if(openChat)setTimeout(()=>{if(!$('#dlgChat').open)$('#chatBtn').click()},300);
