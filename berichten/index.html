@@ -32,6 +32,8 @@ header .ti{flex:1}
 header h1{margin:0;font-size:19px;line-height:1.15;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header small{display:block;font-size:13px;opacity:.9;min-height:1.2em}
 .ib{min-width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:20px;cursor:pointer}
+.ib.gear{width:52px;height:52px;display:grid;place-items:center;padding:0}
+.ib.gear svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .note{margin:8px 12px 0;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px}
 .note:empty{display:none}
 #list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch}
@@ -156,7 +158,7 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
  <header>
   <button class="av" id="av" aria-label="Profielfoto"></button>
   <div class="ti"><h1 id="titel">Onder ons</h1><small id="sub"></small></div>
-  <button class="ib" id="instBtn" aria-label="Instellingen">⚙︎</button>
+  <button class="ib gear" id="instBtn" aria-label="Instellingen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
  </header>
  <div class="tip" id="tipThuis" hidden><div>📲 <b>Zet de app op je beginscherm</b> voor meldingen: tik onderin Safari op Deel (het vierkantje met pijl) en kies <i>Zet op beginscherm</i>. Open hem daarna vanaf het beginscherm.</div><button aria-label="Sluiten" id="tipDicht">✕</button></div>
  <div class="tip" id="tipMeld" hidden><div>🔔 Zet de meldingen aan via ⚙︎, dan zie je het meteen als er een bericht is.</div><button aria-label="Sluiten" id="tipMeldDicht">✕</button></div>
@@ -241,7 +243,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11b';
+const APP_VERSION='2026-12-11c';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
