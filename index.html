@@ -407,7 +407,7 @@ const isAh=u=>{try{return /(^|\.)(ah|allerhande)\.nl$|(^|\.)ah\.app\.link$/.test
 // icoontje van de site van het recept (bij AH het AH-logo)
 // eerst het grote app-icoon (scherp), anders favicon.ico, anders tekst
 const favOf=u=>{try{return (isAh(u)?'https://www.ah.nl':new URL(u).origin)+'/apple-touch-icon.png'}catch(e){return ''}};
-window.favFout=function(img){const p=img.closest('.ahl');if(!img.dataset.ico){img.dataset.ico='1';img.src=img.src.replace(/apple-touch-icon\.png$/,'favicon.ico')}else p.classList.add('nofav')}
+window.favFout=function(img){const p=img.closest('.ahl');if(!img.dataset.ico){img.dataset.ico='1';img.src=img.src.replace(/apple-touch-icon\.png$/,'favicon.ico')}else{img.dataset.dood='1';p.classList.add('nofav')}}
 const recOf=d=>ahUrl(rec[d]);
 const dishOf=d=>Object.prototype.hasOwnProperty.call(menu,d)?String(menu[d]??''):(DEFAULTS[d]||'');
 const note=t=>{$('#note').textContent=t||''};
@@ -504,11 +504,16 @@ function render(){
   const date=addDays(week,d),isT=ymd(date)===today;if(isT)todayIdx=d;
   const t=isT?' today':'',calT=calTOf(d),dish=calT?'':dishOf(d);
   let n=0,open=0;for(const m of members){const s=eff(d,m.id);if(s==='thuis'||s==='laat')n++;else if(!s)open++}openAll+=open;
-  h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b><i class="dl">${DAYS[d].slice(0,2)} ${date.getDate()}</i>${!calT&&dish&&recOf(d)?`<i class="ahl${isAh(recOf(d))?'':' ander'}" data-rec="${d}" role="link" aria-label="Recept openen"><i class="favw"><img class="fav" src="${esc(favOf(recOf(d)))}" alt="" onerror="favFout(this)"></i><em class="txt">${isAh(recOf(d))?'AH':'Recept'}</em></i>`:''}</b>${calT?`<span class="calm" title="Uit de gezinsagenda"><i aria-hidden="true">📅</i>${esc(calT)}</span>`:dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
+  h+=`<button class="dayc${t}" data-day="${d}" aria-label="Menu ${DAYS[d].toLowerCase()} aanpassen"><b><i class="dl">${DAYS[d].slice(0,2)} ${date.getDate()}</i>${!calT&&dish&&recOf(d)?`<i class="ahl${isAh(recOf(d))?'':' ander'}" data-rec="${d}" role="link" aria-label="Recept openen"><i class="favw"><img class="fav" data-u="${esc(favOf(recOf(d)))}" src="${esc(favOf(recOf(d)))}" alt="" onerror="favFout(this)"></i><em class="txt">${isAh(recOf(d))?'AH':'Recept'}</em></i>`:''}</b>${calT?`<span class="calm" title="Uit de gezinsagenda"><i aria-hidden="true">📅</i>${esc(calT)}</span>`:dish?`<span>${esc(dish)}</span>`:'<span class="no">menu invullen</span>'}</button>`;
   h+=`<div class="cnt${t}"><b>${members.length?n:'–'}</b>${open&&members.length?`<i>+${open} ?</i>`:''}</div>`;
   h+=members.map(m=>{const s=eff(d,m.id),c=!st(d,m.id)&&s?' cal':'';return `<button class="st${t}${m.id===me?' mine':''}${c}" data-d="${d}" data-m="${esc(m.id)}" data-v="${s}" aria-label="${esc(m.name)} ${DAYS[d].toLowerCase()}: ${s||'onbekend'}${c?' (automatisch)':''}"${c?' title="Automatisch (agenda of standaard)"':''}><span>${SYM[s]}</span></button>`}).join('');
  }
- g.innerHTML=h;
+ if(g._h!==h){
+  // Bestaande logo's hergebruiken, zodat ze bij opnieuw tekenen niet opnieuw laden en flikkeren.
+  const oud={};g.querySelectorAll('img.fav').forEach(im=>{(oud[im.dataset.u]||(oud[im.dataset.u]=[])).push(im.parentNode)});
+  g.innerHTML=h;g._h=h;
+  g.querySelectorAll('img.fav').forEach(im=>{const w=(oud[im.dataset.u]||[]).shift();if(!w)return;im.parentNode.replaceWith(w);if(w.firstChild&&w.firstChild.dataset.dood)w.closest('.ahl').classList.add('nofav')});
+ }
  // wie verwachten we vandaag (of vrijdag als we een andere week bekijken)
  const d=todayIdx>=0?todayIdx:0,grp={thuis:[],laat:[],niet:[],'':[]};
  for(const m of members)grp[eff(d,m.id)].push(esc(m.name));
@@ -862,7 +867,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11r';
+const APP_VERSION='2026-12-11s';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
