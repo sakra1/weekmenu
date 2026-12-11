@@ -97,6 +97,7 @@ dialog::backdrop{background:rgba(20,10,30,.45)}
 .regen{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2147483647}
 .regen span{position:absolute;top:-60px;line-height:1;animation:val var(--d) cubic-bezier(.3,.1,.6,1) var(--w) forwards;opacity:0}
 .regen span i{display:block;font-style:normal;animation:zwier 1.6s ease-in-out infinite alternate}
+.regen .snip{width:9px;height:14px;border-radius:2px}
 @keyframes val{0%{opacity:0;transform:translateY(0)}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(calc(var(--vh) + 120px)) rotate(var(--r))}}
 @keyframes zwier{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
 /* profielfoto bijsnijden */
@@ -305,7 +306,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11x';
+const APP_VERSION='2026-12-11y';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -456,6 +457,7 @@ function renderKop(){
  const tt=!tikt.length&&trouwTekst();
  if(tt)$('#sub').innerHTML='<img class="sym" src="symbool.png" alt="">'+esc(tt);
  else $('#sub').textContent=tikt.length?'typt…':(a.length?'':'Wacht op je partner…');
+ if(tt&&tt.startsWith('Vandaag')&&!document.hidden&&!document.querySelector('dialog[open]')){const k=BK+'feest-'+new Date().toDateString();if(!ls.get(k)){ls.set(k,'1');setTimeout(feest,600)}}
  clearTimeout(renderKop.t);if(tikt.length)renderKop.t=setTimeout(renderKop,2000);
  const n=ongelezen();document.title=(n?'('+n+') ':'')+'Onder ons';
 }
@@ -468,6 +470,10 @@ function trouwTekst(){
  return n===0?'Vandaag '+j+' jaar getrouwd! 🎉':n===1?'Morgen '+j+' jaar getrouwd':'Nog '+n+' dagen tot '+j+' jaar getrouwd';
 }
 setInterval(()=>{if(!$('#app').hidden)renderKop()},3600e3);
+// trouwdag: confetti, ringen en hartjes (één keer per dag vanzelf, daarna door op de regel te tikken)
+function feest(){const K=['#ffd166','#ff5a8a','#7a4dff','#3ddc97','#4cc9f0','#ffffff'].map(k=>({k}));regen([...K,...K,...K,'💍','🥂','❤️','🎉','💕'],90)}
+$('#dlgInst').addEventListener('close',()=>renderKop());
+$('#sub').addEventListener('click',()=>{if((trouwTekst()||'').startsWith('Vandaag'))feest()});
 const ongelezen=()=>msgs.filter(m=>m.m!==me&&m.t>(gel[me]||0)).length;
 
 /* gelezen en ontvangen bijhouden */
@@ -536,11 +542,16 @@ T.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!touch&&!e.isC
 const LIEFDE=/❤|♥|😘|🥰|😍|💕|💖|💗|💓|💞|💘|💝|😻|💋|🫶/u;
 const isLiefde=m=>!!m&&!m.f&&!m.q&&typeof m.x==='string'&&alleenEmoji(m.x)&&LIEFDE.test(m.x);
 function hartjesRegen(tekst){
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const eigen=[...String(tekst||'').matchAll(/\p{Extended_Pictographic}\uFE0F?/gu)].map(x=>x[0]);
  const keus=[...eigen,...eigen,'❤️','💕','💖','💗','💞'];
+ regen(keus,40);
+}
+// iets laten dwarrelen: emoji's, of {k:'kleur'} voor een confettisnipper
+function regen(keus,aantal){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const r=document.createElement('div');r.className='regen';r.setAttribute('aria-hidden','true');
- for(let i=0;i<40;i++){const sp=document.createElement('span'),k=document.createElement('i');k.textContent=keus[Math.floor(Math.random()*keus.length)];
+ for(let i=0;i<aantal;i++){const sp=document.createElement('span'),k=document.createElement('i'),c=keus[Math.floor(Math.random()*keus.length)];
+  if(typeof c==='string')k.textContent=c;else{k.className='snip';k.style.background=c.k}
   sp.style.cssText='left:'+(Math.random()*96-3)+'vw;font-size:'+(20+Math.random()*26)+'px;--d:'+(2.8+Math.random()*2.2)+'s;--w:'+(Math.random()*1.6)+'s;--r:'+(Math.random()*120-60)+'deg';
   k.style.animationDelay=(-Math.random()*1.6)+'s';sp.appendChild(k);r.appendChild(sp)}
  document.body.appendChild(r);setTimeout(()=>r.remove(),7000);
