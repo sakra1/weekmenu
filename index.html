@@ -93,12 +93,19 @@ body{overscroll-behavior:none}
 .chat h2 button{border:0;background:none;color:var(--mute);font:600 13px Figtree,sans-serif;cursor:pointer;min-height:32px}
 .msgs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .msgs li{font-size:15px;line-height:1.35;overflow-wrap:break-word;border-radius:8px;padding:2px 6px;margin:0 -6px}
-.msgs li.new{background:light-dark(#ffe9e4,#3a211b)}
+.msgs li.new{box-shadow:inset 3px 0 0 var(--tom)}
+.msgs li.k0{background:light-dark(#ffe6dc,#3a231a)}.msgs li.k0 b{color:light-dark(#c2410c,#ff9a73)}
+.msgs li.k1{background:light-dark(#dff3e6,#16301f)}.msgs li.k1 b{color:light-dark(#15803d,#6fdc95)}
+.msgs li.k2{background:light-dark(#e2ecff,#1a2540)}.msgs li.k2 b{color:light-dark(#1d4ed8,#8fb2ff)}
+.msgs li.k3{background:light-dark(#f3e5ff,#2c1d3d)}.msgs li.k3 b{color:light-dark(#7e22ce,#cf9cff)}
+.msgs li.k4{background:light-dark(#fff1c7,#3a2f12)}.msgs li.k4 b{color:light-dark(#a16207,#ffd36b)}
+.msgs li.k5{background:light-dark(#dcf4f6,#14313a)}.msgs li.k5 b{color:light-dark(#0e7490,#7fdcec)}
 .dot{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font-size:12px;font-weight:800;margin-left:6px;vertical-align:2px}
-.msgb{position:relative;font-size:19px}
+.btn.msgb{position:relative;font-size:17px;padding:0 18px;min-height:48px}
+.btn.msgb>span[aria-hidden]{font-size:20px;margin-right:2px}
 @media(max-width:420px){.top{gap:6px;padding:10px}h1{font-size:24px;overflow:hidden}h1 small{font-size:13px}.ib{min-width:38px;height:40px;padding:0 6px}.ib.txt{font-size:14px}}
 @media(max-width:380px){h1{font-size:21px}}
-.dot.hd2{position:absolute;top:-6px;right:-6px;margin:0;box-shadow:0 0 0 2px #ff5a5f}
+.dot.hd2{position:absolute;top:-8px;right:-8px;margin:0;box-shadow:0 0 0 2px var(--bg)}
 .chatdlg .chat{margin:0;border:0;padding:0;background:none}
 #dlgChat{width:min(96vw,560px);height:min(calc(100dvh - 24px),820px)}
 #dlgChat[open]{display:flex;flex-direction:column;overflow:hidden}
@@ -110,7 +117,7 @@ body{overscroll-behavior:none}
 #dlgChat .msgs li{font-size:17px;padding:4px 6px;flex:none}
 #dlgChat .msgs time{font-size:13px}
 #dlgChat .row.stick{position:static;flex:none}
-@media(max-width:520px){#dlgChat{width:calc(100vw - 12px);height:calc(100dvh - 12px);max-height:none;padding:16px}#dlgChat .row.stick{margin:10px -16px -16px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}}
+@media(max-width:520px){#dlgChat{width:calc(100vw - 12px);height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 48px);max-height:none;padding:16px;margin-top:calc(env(safe-area-inset-top) + 16px)}#dlgChat .row.stick{margin:10px -16px -16px;padding:10px 16px 14px}}
 #dlgChat .row.stick{margin:12px -20px -20px;padding:10px 20px 14px;background:var(--bg);border-top:1px solid var(--line)}
 .msgs b{font-weight:600}
 .msgs time{color:var(--mute);font-size:12px;margin-left:6px;white-space:nowrap}
@@ -123,7 +130,7 @@ body{overscroll-behavior:none}
 #dlgSet select.in{appearance:auto}
 #dlgSet .row.stick{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:10px 20px 14px;background:var(--bg);border-top:1px solid var(--line)}
 .push p{margin:4px 0 10px;font-size:14px;color:var(--mute)}
-.push .btns{display:flex;flex-wrap:wrap;gap:8px}
+.push .btns,.setfam{display:flex;flex-wrap:wrap;gap:8px}
 .chk{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;font-size:15px;cursor:pointer}
 .chk input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--tom)}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
@@ -162,7 +169,6 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <h1 id="title">Weekmenu<small id="range"></small></h1>
   <button class="ib txt" id="now" hidden>Nu</button>
   <button class="ib" id="next" aria-label="Volgende week">›</button>
-  <button class="ib msgb" id="chatBtn" aria-label="Berichten">💬<span class="dot hd2" id="dot" hidden></span></button>
  </div>
  <p class="note" id="note">Laden…</p>
  <div class="grid" id="grid"></div>
@@ -175,8 +181,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  </div>
  <p class="who" id="who"></p>
  <div class="acts">
-  <button class="btn" id="famBtn">Gezin bewerken</button>
-  <button class="btn" id="shareBtn">Link delen</button>
+  <button class="btn msgb" id="chatBtn" type="button" aria-label="Berichten"><span aria-hidden="true">💬</span> Berichten<span class="dot hd2" id="dot" hidden></span></button>
   <button class="btn set" id="setBtn" type="button" aria-label="Instellingen" title="Instellingen">⚙︎</button>
   <button class="btn info" id="infoBtn" type="button" aria-label="Hoe werkt de app?" title="Hoe werkt de app?">i</button>
  </div>
@@ -229,7 +234,8 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 
 <dialog id="dlgSet">
  <h2>Instellingen</h2>
- <p>Deze instellingen gelden alleen voor deze telefoon.</p>
+ <h3 class="sub">Deze telefoon</h3>
+ <p>Dit geldt alleen voor deze telefoon.</p>
  <label class="fl" for="me">Wie ben jij?</label>
  <select class="in" id="me"></select>
  <div class="push" id="pushRow" hidden>
@@ -238,6 +244,9 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <label class="chk" id="pushAanwRow" hidden><input type="checkbox" id="pushAanw"><span>Ook als iemand anders verandert wie er vandaag, morgen of overmorgen mee-eet</span></label>
   <div class="btns"><button class="btn" id="pushBtn" type="button" hidden>🔔 Meldingen aan</button><button class="btn" id="pushTest" type="button" hidden>Testmelding</button></div>
  </div>
+ <h3 class="sub">Het hele gezin</h3>
+ <p>Wat je hier aanpast zien alle gezinsleden.</p>
+ <div class="btns setfam"><button class="btn" id="famBtn" type="button">Gezin bewerken</button><button class="btn" id="shareBtn" type="button">Link delen</button></div>
  <div class="row stick"><button class="btn pri" id="setClose" type="button">Klaar</button></div>
 </dialog>
 
@@ -275,7 +284,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  </details>
  <details><summary>Agenda: iCloud en Cloudflare</summary>
   <p>Een browser mag de iCloud-agenda niet zelf lezen, daarom doet de worker bij Cloudflare dat. Hij haalt de agenda hooguit elke 2 minuten op en stuurt de app alleen per dag wie <b>later</b> komt of <b>niet mee</b> eet. Bij een afspraak tijdens het eten met 3 of meer gezinsleden stuurt hij ook de titel mee (zonder namen), die als menu verschijnt. Tijden en notities verlaten de worker nooit.</p>
-  <p>De agendalink en een eigen sleutel staan als geheime instellingen in Cloudflare (ICS_URL en SLEUTEL), niet in de app. In de app staat alleen het adres van de worker met die sleutel (Gezin bewerken → Adres van de agendakoppeling).</p>
+  <p>De agendalink en een eigen sleutel staan als geheime instellingen in Cloudflare (ICS_URL en SLEUTEL), niet in de app. In de app staat alleen het adres van de worker met die sleutel (Instellingen → Gezin bewerken → Adres van de agendakoppeling).</p>
   <p><b>Worker bijwerken</b> (als Claude zegt dat worker.js is veranderd):</p>
   <ol>
    <li>Ga naar dash.cloudflare.com en log in met Google.</li>
@@ -285,7 +294,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <p>De geheime instellingen blijven gewoon staan.</p>
  </details>
  <details><summary>Meldingen bij nieuwe berichten</summary>
-  <p>Stuurt iemand een bericht (💬), dan krijgen de anderen een melding op hun telefoon, ook als die op slot ligt (met geluid of trilling zoals je telefoon dat voor meldingen heeft ingesteld). Je eigen berichten geven geen melding.</p>
+  <p>Stuurt iemand een bericht (💬 Berichten, linksonder), dan krijgen de anderen een melding op hun telefoon, ook als die op slot ligt (met geluid of trilling zoals je telefoon dat voor meldingen heeft ingesteld). Je eigen berichten geven geen melding.</p>
   <ul>
    <li><b>Aanzetten</b>, per telefoon: tik onderaan op ⚙︎ (Instellingen), kies wie je bent en tik op 🔔 Meldingen aan. Sta de meldingen toe. Je krijgt meteen een testmelding.</li>
    <li><b>Wie er mee-eet</b>: verandert iemand anders iets voor vandaag, morgen of overmorgen, dan krijg je ook een melding (🍽️). Die komt ongeveer 20 seconden na de laatste tik, zodat je niet bij elke tik een melding krijgt. Dit kun je per telefoon uitzetten in Instellingen.</li>
@@ -307,7 +316,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
  <details><summary>Als er iets misgaat</summary>
   <ul>
    <li><b>"De agenda kon niet worden gelezen"</b>: kijk in Cloudflare of de worker er nog staat en of ICS_URL en SLEUTEL zijn ingevuld.</li>
-   <li><b>Sleutel uitgelekt</b>: verander SLEUTEL in Cloudflare en zet het nieuwe adres in Gezin bewerken.</li>
+   <li><b>Sleutel uitgelekt</b>: verander SLEUTEL in Cloudflare en zet het nieuwe adres in Instellingen → Gezin bewerken.</li>
    <li><b>iCloud-link uitgelekt</b>: zet het delen van de agenda in de Agenda-app uit en weer aan, en zet de nieuwe link (met https:// in plaats van webcal://) in ICS_URL.</li>
    <li><b>Gezinslink uitgelekt</b>: vraag Claude om de gegevens naar een nieuwe gezinscode te verhuizen en deel daarna de nieuwe link.</li>
   </ul>
@@ -452,7 +461,7 @@ function render(){
  if(grp[''].length)parts.push(`<strong>Nog niet ingevuld:</strong> ${grp[''].join(', ')}`);
  $('#agLeg').hidden=calWk!==wk&&!members.some(m=>stdOf(m.id)==='niet');
  $('#openLeg').hidden=members.length>0&&!openAll; // vraagteken alleen in de legenda als het ook in het rooster staat
- $('#who').innerHTML=members.length?`${todayIdx>=0?'Vandaag':DAYS[0]}: `+parts.join(' · '):'Voeg eerst de gezinsleden toe via "Gezin bewerken".';
+ $('#who').innerHTML=members.length?`${todayIdx>=0?'Vandaag':DAYS[0]}: `+parts.join(' · '):'Voeg eerst de gezinsleden toe via ⚙︎ Instellingen → "Gezin bewerken".';
  renderFam();
  renderMe();
 }
@@ -553,6 +562,7 @@ $('#dlgMenu').addEventListener('close',()=>{if($('#dlgMenu').returnValue!=='ok')
 /* ---------- berichten ---------- */
 let msgs=[],showAll=false,me='';
 try{me=localStorage.getItem('weekmenu-ik')||''}catch(e){}
+const kleur=id=>{const i=members.findIndex(m=>m.id===id);return i<0?5:i%6};
 const nameOf=id=>(members.find(m=>m.id===id)||{}).name||'Iemand';
 function when(t){const d=new Date(t),now=new Date(),hm=pad(d.getHours())+':'+pad(d.getMinutes());
  if(ymd(d)===ymd(now))return hm;if(ymd(d)===ymd(addDays(now,-1)))return 'gisteren '+hm;
@@ -572,7 +582,7 @@ function renderMsgs(){
  $('#more').hidden=list.length<=15;$('#more').textContent=showAll?'Minder':'Ouder';
  const nw=unread(list);$('#dot').hidden=!nw.length;$('#dot').textContent=nw.length;
  document.title=(nw.length?'('+nw.length+') ':'')+'Weekmenu';try{nw.length?navigator.setAppBadge?.(nw.length):navigator.clearAppBadge?.()}catch(e){}
- $('#msgs').innerHTML=shown.length?shown.map(x=>`<li${nw.includes(x)?' class="new"':''}><b>${esc(nameOf(x.m))}</b>: ${esc(x.tekst)}<time>${esc(when(x.t))}</time></li>`).join(''):'<li class="empty">Nog geen berichten.</li>';
+ $('#msgs').innerHTML=shown.length?shown.map(x=>`<li class="k${kleur(x.m)}${nw.includes(x)?' new':''}"><b>${esc(nameOf(x.m))}</b>: ${esc(x.tekst)}<time>${esc(when(x.t))}</time></li>`).join(''):'<li class="empty">Nog geen berichten.</li>';
  if(!showAll){const l=$('#msgs');l.scrollTop=l.scrollHeight}
 }
 function renderMe(){
@@ -590,13 +600,13 @@ async function sendMsg(tekst){
 }
 $('#sendf').addEventListener('submit',async e=>{e.preventDefault();const v=$('#msgIn').value.trim();if(!v)return;if(await sendMsg(v))$('#msgIn').value=''});
 
-$('#famBtn').onclick=()=>{armed=null;renderFam();$('#dlgFam').showModal()};
+$('#famBtn').onclick=()=>{$('#dlgSet').close();armed=null;renderFam();$('#dlgFam').showModal()};
 $('#famClose').onclick=()=>$('#dlgFam').close();
 $('#addf').addEventListener('submit',e=>{e.preventDefault();const v=$('#addn').value.trim();if(!v)return;const id='m'+makeCode().slice(0,10);api.saveMember(id,{name:v,order:Date.now()});$('#addn').value='';$('#addn').focus()});
 $('#flist').addEventListener('change',e=>{const t=e.target,m=members.find(x=>x.id===t.dataset.fid);if(!m)return;const v=t.value.trim();if(v&&v!==m.name)api.saveMember(m.id,{name:v,order:m.order||0});else t.value=m.name});
 $('#flist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;if(armed===id){armed=null;api.delMember(id)}else{armed=id;renderFam();setTimeout(()=>{if(armed===id){armed=null;renderFam()}},4000)}});
 const link=()=>location.origin+location.pathname+'?g='+code;
-$('#shareBtn').onclick=()=>{$('#shareLink').textContent=link();$('#copyBtn').textContent='Kopiëren';$('#dlgShare').showModal()};
+$('#shareBtn').onclick=()=>{$('#dlgSet').close();$('#shareLink').textContent=link();$('#copyBtn').textContent='Kopiëren';$('#dlgShare').showModal()};
 $('#shareClose').onclick=()=>$('#dlgShare').close();
 $('#infoBtn').onclick=e=>{e.stopPropagation();$('#infoVer').textContent=APP_VERSION;$('#dlgInfo').showModal();document.activeElement&&document.activeElement.blur();$('#dlgInfo').scrollTop=0};
 $('#infoClose').onclick=()=>$('#dlgInfo').close();
@@ -710,7 +720,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11a';
+const APP_VERSION='2026-12-11b';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
