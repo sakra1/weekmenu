@@ -19,6 +19,8 @@
 html,body{margin:0;height:100%;overscroll-behavior:none;touch-action:manipulation}
 body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden}
 button,input,textarea{font:inherit;color:inherit}
+/* profielfoto's in de vorm van een hartje */
+header .av,.avgroot{border-radius:0!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 92'%3E%3Cpath d='M50 90C22 70 2 53 2 30 2 14 14 2 29 2c9 0 16 5 21 12C55 7 62 2 71 2c15 0 27 12 27 28 0 23-20 40-48 60z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 92'%3E%3Cpath d='M50 90C22 70 2 53 2 30 2 14 14 2 29 2c9 0 16 5 21 12C55 7 62 2 71 2c15 0 27 12 27 28 0 23-20 40-48 60z'/%3E%3C/svg%3E") center/contain no-repeat}
 /* geen iOS-tekstselectie of kopieermenu bij lang drukken, behalve in invoervelden */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
@@ -282,7 +284,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11t';
+const APP_VERSION='2026-12-11u';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
