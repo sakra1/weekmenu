@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <title>Weekmenu</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet" id="fontCss">
 <style>
 /* VOICE: huiselijk en kort, een briefje voor de kok.
    IDEA: het weekbord op de koelkast: zeven regels, per regel het gerecht en een vakje per gezinslid.
@@ -493,12 +493,18 @@ const st=(d,m)=>{const v=att[d+'_'+m];return NEXT[v]!==undefined&&v?v:''};
 const stdOf=m=>{const x=(members.find(y=>y.id===m)||{}).standaard;return x==='niet'||x==='open'?x:''};
 const calOf=(d,m)=>{const v=calWk===wk?(cal[ymd(addDays(week,d))]||{})[m]:'';if(v==='laat'||v==='niet')return v;const sd=stdOf(m);if(sd==='niet')return 'niet';if(sd==='open')return '';return calWk===wk&&calIds.has(m)?'thuis':''};
 const eff=(d,m)=>st(d,m)||calOf(d,m);
-let weekKlaar=false,famKlaar=false;
+let weekKlaar=false,famKlaar=false,fontKlaar=false;
+// Rooster pas tekenen als de lettertypes er zijn, anders verspringt de rijhoogte als Caveat later inlaadt.
+{const klaar=()=>{if(!fontKlaar){fontKlaar=true;if(typeof render==='function')render()}};
+ const laad=()=>{try{Promise.all([document.fonts.load('700 20px Caveat'),document.fonts.load('400 16px Figtree'),document.fonts.load('800 16px Figtree')]).then(()=>setTimeout(klaar,0),klaar)}catch(e){klaar()}};
+ const css=document.getElementById('fontCss');
+ if(css&&!css.sheet){css.addEventListener('load',laad);css.addEventListener('error',klaar)}else laad();
+ setTimeout(klaar,1500)}
 function render(){
  const today=ymd(new Date()),end=addDays(week,6),thisWeek=ymd(fridayOf(new Date()))===wk;
  $('#range').textContent=`vr ${fmt(week)} – do ${fmt(end)}`;
  $('#now').hidden=thisWeek;
- const g=$('#grid');if(!weekKlaar||!famKlaar){renderFam();renderMe();return}
+ const g=$('#grid');if(!weekKlaar||!famKlaar||!fontKlaar){renderFam();renderMe();return}
  g.style.gridTemplateColumns=`minmax(0,1fr) 34px${members.length?` repeat(${members.length},var(--cw))`:''}`;
  let h=`<div class="hd l">Menu</div><div class="hd">Eters</div>`+members.map(m=>`<div class="hd${m.id===me?' mine':''}" title="${esc(m.name)}">${esc(m.name)}</div>`).join('');
  let todayIdx=-1,openAll=0;
@@ -870,7 +876,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11t';
+const APP_VERSION='2026-12-11u';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
