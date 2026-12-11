@@ -331,7 +331,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12g';
+const APP_VERSION='2026-12-12h';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -589,6 +589,7 @@ function markeer(){
 }
 async function wisMeldingen(){try{navigator.clearAppBadge?.()}catch(e){}try{const r=await swReg;if(r){const l=await r.getNotifications();l.forEach(n=>n.close())}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)markeer()});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='push'){markeer();setTimeout(markeer,1500)}});
 $('#list').addEventListener('scroll',()=>{clearTimeout(markeer.t);markeer.t=setTimeout(markeer,250)},{passive:true});
 
 /* ---------- foto's ---------- */
