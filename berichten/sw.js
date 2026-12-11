@@ -57,7 +57,14 @@ self.addEventListener('push', e => {
       tag: proef ? 'onderons-test' : undefined,
       data: { telt: !proef }
     });
-    if (!proef) await zetBolletje();
+    if (proef) return;
+    // Staat de app open en in beeld? Dan geen bolletje: de app wist de melding zelf.
+    let open = false;
+    try {
+      const lijst = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const c of lijst) { if (c.visibilityState === 'visible') { open = true; c.postMessage({ t: 'push' }); } }
+    } catch (x) {}
+    if (!open) await zetBolletje();
   })());
 });
 
