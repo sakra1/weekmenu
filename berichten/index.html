@@ -241,6 +241,13 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
   <p class="klein">Tik bij de persoon die ook jij bent op <i>Dat ben ik ook</i>.</p>
   <div class="wie" id="personen"></div>
  </details>
+ <details id="regelsBlok">
+  <summary>Alleen wij in Firebase</summary>
+  <p class="klein">Zorg dat alleen jullie gezin (Weekmenu) en dit gesprek iets in jouw Firebase kunnen zetten. Plak je Weekmenu-link, tik op de knop en open daarna <b>console.firebase.google.com</b> → Firestore Database → <i>Rules</i>. Selecteer alles, plak en tik op <i>Publish</i>. Hierin staan jullie geheime codes, dus zet deze tekst nergens anders neer.</p>
+  <input class="veld" id="regelsWm" placeholder="Weekmenu-link" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="knoppen"><button class="btn" id="regelsBtn">Kopieer Firebase-regels</button></div>
+  <p class="klein" id="regelsNote"></p>
+ </details>
  <details>
   <summary>Hoe werkt het?</summary>
   <p class="klein">Berichten en foto's worden op je telefoon versleuteld. De sleutel zit in de koppellink en staat alleen op jullie telefoons; Firebase en Cloudflare zien alleen onleesbare tekst.</p>
@@ -268,7 +275,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11m';
+const APP_VERSION='2026-12-11n';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -609,7 +616,7 @@ $('#werkerBtn').onclick=async()=>{
  try{
   let url='';const u=new URL(v);
   const g=(u.searchParams.get('g')||decodeURIComponent(u.hash.slice(1))).toLowerCase();
-  if(CODE_RE.test(g)&&g!==code){const s=await F.getDoc(F.doc(db,'gezin',g));url=s.exists()&&s.data().agendaUrl||'';if(!url)throw new Error('In dit Weekmenu staat nog geen agendakoppeling.')}
+  if(CODE_RE.test(g)&&g!==code){wmCode=g;roomZet({wm:await enc({g})}).catch(()=>{});const s=await F.getDoc(F.doc(db,'gezin',g));url=s.exists()&&s.data().agendaUrl||'';if(!url)throw new Error('In dit Weekmenu staat nog geen agendakoppeling.')}
   else if(u.protocol==='https:'&&u.searchParams.get('k'))url=u.href;
   else throw new Error('Dit lijkt geen Weekmenu-link.');
   const pu=new URL(url);pu.pathname='/push/publiek';const t=await fetch(pu.href,{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
@@ -639,6 +646,26 @@ $('#instBtn').onclick=()=>{
 };
 $('#instNaam').onchange=()=>{const n=$('#instNaam').value.trim().slice(0,30);if(n)bewaarMij(n,kleurVan(me)).catch(fout)};
 $('#instDicht').onclick=()=>$('#dlgInst').close();
+// Firebase-regels met jullie gezinscode en gesprekscode erin (de versie op GitHub heeft lege plekken)
+const PLEK_GEZIN='VUL-HIER-JE-GEZINSCODE-IN',PLEK_GESPREK='VUL-HIER-JE-GESPREKSCODE-IN';
+let regelsRuw=null,wmCode='';
+const haalRuw=()=>regelsRuw?Promise.resolve(regelsRuw):fetch('../firestore.rules?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{if(!t.includes(PLEK_GEZIN)||!t.includes(PLEK_GESPREK))throw new Error('plek');return regelsRuw=t});
+const vulIn=(t,g)=>t.replace("'"+PLEK_GEZIN+"'","'"+g+"'").replace("'"+PLEK_GESPREK+"'","'"+code+"'");
+function gezinUit(v){try{const u=new URL(String(v).trim());const g=(u.searchParams.get('g')||decodeURIComponent(u.hash.slice(1))).toLowerCase();return CODE_RE.test(g)&&g!==code?g:''}catch(e){return ''}}
+$('#regelsBlok').addEventListener('toggle',async()=>{if(!$('#regelsBlok').open)return;haalRuw().catch(()=>{});
+ if(!wmCode){const w=await decOf(room.wm);if(w&&CODE_RE.test(w.g||''))wmCode=w.g}
+ $('#regelsWm').hidden=!!wmCode;$('#regelsNote').textContent=wmCode?'Je Weekmenu staat er al in.':''});
+$('#regelsBtn').onclick=async()=>{
+ const n=$('#regelsNote'),g=wmCode||gezinUit($('#regelsWm').value);
+ if(!g){n.textContent='Plak eerst je Weekmenu-link (die begint met https:// en bevat ?g=).';$('#regelsWm').hidden=false;$('#regelsWm').focus();return}
+ try{
+  if(regelsRuw)await navigator.clipboard.writeText(vulIn(regelsRuw,g));
+  else if(window.ClipboardItem)await navigator.clipboard.write([new ClipboardItem({'text/plain':haalRuw().then(t=>new Blob([vulIn(t,g)],{type:'text/plain'}))})]);
+  else await navigator.clipboard.writeText(vulIn(await haalRuw(),g));
+  n.textContent='Gekopieerd. Plak het nu in Firebase bij Rules en tik op Publish.';
+  if(!wmCode){wmCode=g;$('#regelsWm').value='';$('#regelsWm').hidden=true;roomZet({wm:await enc({g})}).catch(()=>{})}
+ }catch(e){console.error(e);n.textContent='Kopiëren lukte niet. Probeer het nog een keer.'}
+};
 async function deel(){const u=linkVan();if(navigator.share){try{await navigator.share({title:'Onder ons',text:'Onze eigen berichtenapp. Open deze link en zet hem op je beginscherm:',url:u});return true}catch(e){if(e&&e.name==='AbortError')return true}}return kopie()}
 async function kopie(){try{await navigator.clipboard.writeText(linkVan());$('#deelNote').textContent='Gekopieerd.';return true}catch(e){$('#deelNote').textContent=linkVan();return false}}
 $('#deelBtn').onclick=deel;$('#kopieBtn').onclick=kopie;
