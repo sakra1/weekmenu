@@ -30,7 +30,8 @@ header .ti{flex:1}
 .avgroot{width:72px;height:72px;border-radius:50%;border:0;display:grid;place-items:center;font-size:30px;font-weight:700;color:#fff;background:var(--k) center/cover;cursor:pointer;flex:none}
 .mijav .klein{flex:1}
 header h1{margin:0;font-size:19px;line-height:1.15;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header small{display:block;font-size:13px;opacity:.9;min-height:1.2em}
+header small{display:block;font-size:13px;opacity:.9}
+header small:empty{display:none}
 .ib{min-width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:20px;cursor:pointer}
 .ib.gear{width:52px;height:52px;display:grid;place-items:center;padding:0}
 .ib.gear svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -197,6 +198,12 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
  <input class="veld" id="instNaam" maxlength="30" placeholder="Je naam">
  <div class="kleuren" id="kleurInst"></div>
 
+ <div id="personenBlok" hidden>
+  <h3>Anderen in dit gesprek</h3>
+  <p class="klein">Sta je er zelf twee keer in (bijvoorbeeld via Safari én via het beginscherm)? Tik dan bij die andere op <i>Dat ben ik ook</i>.</p>
+  <div class="wie" id="personen"></div>
+ </div>
+
  <h3>Meldingen op deze telefoon</h3>
  <p class="klein" id="pushNote"></p>
  <div class="knoppen"><button class="btn" id="pushBtn">🔔 Meldingen aan</button><button class="btn" id="pushTest" hidden>Testmelding</button></div>
@@ -243,7 +250,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11c';
+const APP_VERSION='2026-12-11d';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -279,7 +286,7 @@ let code='',keyStr='',me=ls.get('oo-me')||'';
 
 /* ---------- toestand ---------- */
 let F=null,db=null,roomRef=null,chatCol=null;
-let room={},leden={},gel={},ont={},typt={},pushDoc={},werker='';
+let alias={},ruw=[],room={},leden={},gel={},ont={},typt={},pushDoc={},werker='';
 let msgs=[],lim=60,meer=false,unsubMsgs=null,eersteKeer=true;
 const cache=new Map();      // id -> {c, r, val}
 const fotos=new Map();      // fotoId -> blob-URL of Promise
@@ -303,6 +310,8 @@ async function roomVerwerk(d){
  room=d||{};
  const l={};
  await Promise.all(Object.entries(room.leden||{}).map(async([id,c])=>{const v=await decOf(c);if(v&&typeof v.naam==='string')l[id]={naam:v.naam.slice(0,30),kleur:v.kleur,foto:typeof v.foto==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.foto)&&v.foto.length<200000?v.foto:''}}));
+ alias=room.alias&&typeof room.alias==='object'?room.alias:{};
+ if(me&&alias[me]&&alias[me]!==me){me=alias[me];ls.set('oo-me',me)}
  leden=l;gel=room.gel||{};ont=room.ont||{};typt=room.typt||{};pushDoc=room.push&&typeof room.push==='object'?room.push:{};
  const w=await decOf(room.w);werker=w&&typeof w.u==='string'?w.u:'';
 }
@@ -331,12 +340,15 @@ function watchMsgs(){
   if(!s.metadata.fromCache){note('');try{ls.set(BK+'msgs-'+code,JSON.stringify(docs.slice(0,60).map(({pend,...r})=>r)))}catch(e){}}
   else if(!docs.length){try{docs=JSON.parse(ls.get(BK+'msgs-'+code)||'[]')}catch(e){docs=[]}}
   meer=s.docs.length>=lim;
-  const lijst=await Promise.all(docs.map(decMsg));
-  msgs=lijst.sort((a,b)=>a.t-b.t);
+  ruw=(await Promise.all(docs.map(decMsg))).sort((a,b)=>a.t-b.t);
+  zetMsgs();
   render();markeer();
  },e=>fout(e,'Berichten konden niet worden geladen.'));
 }
 
+// dubbele personen (bijv. Safari en beginscherm apart aangemeld) wijzen via alias naar één persoon
+const wie=id=>alias[id]||id;
+function zetMsgs(){msgs=ruw.map(x=>({...x,m:wie(x.m),q:x.q?{...x.q,m:wie(x.q.m)}:null}))}
 /* ---------- weergave ---------- */
 const tijd=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function dagLabel(t){const d=new Date(t),n=new Date();const s=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();const v=(s(n)-s(d))/864e5;
@@ -382,7 +394,7 @@ function render(){
 let plakOnder=false,meerGeladen=false;
 function renderKop(){
  const a=anderen();const naam=a.map(naamVan).join(' & ')||'Onder ons';
- $('#titel').textContent=naam;const af=a.length&&leden[a[0]].foto;$('#av').textContent=af?'':(a.length?naamVan(a[0]):'💬').slice(0,1).toUpperCase();
+ $('#titel').textContent=naam;const af=a.length&&leden[a[0]].foto;$('#av').textContent=af?'':(a.length?[...naamVan(a[0])][0].toUpperCase():'💬');
  $('#av').setAttribute('style',a.length?'background-color:'+kleurVan(a[0])+(af?';background-image:url('+af+')':''):'');
  const nu=Date.now(),tikt=a.filter(id=>nu-(typt[id]||0)<7000);
  $('#sub').textContent=tikt.length?'typt…':a.length?'':'Wacht op je partner…';
@@ -591,6 +603,10 @@ async function bewaarMij(naam,kleur,foto=(leden[me]||{}).foto||''){leden[me]={na
 // profielfoto: vierkant uitsnijden en verkleinen tot 256 px
 async function maakAvatar(file){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});const z=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(img,(img.naturalWidth-z)/2,(img.naturalHeight-z)/2,z,z,0,0,256,256);URL.revokeObjectURL(img.src);return c.toDataURL('image/jpeg',.85)}
 const avStijl=id=>{const f=(leden[id]||{}).foto;return '--k:'+kleurVan(id)+(f?';background-image:url('+f+')':'')};
+function renderPersonen(){const a=anderen();$('#personenBlok').hidden=!a.length;$('#personen').innerHTML=a.map(id=>'<div style="display:flex;align-items:center;gap:10px"><i style="'+avStijl(id)+'"></i><span style="flex:1">'+esc(naamVan(id))+'</span><button class="btn" data-ook="'+esc(id)+'" style="padding:6px 10px;font-size:13px">Dat ben ik ook</button></div>').join('')}
+$('#personen').onclick=async e=>{const b=e.target.closest('[data-ook]');if(!b)return;const id=b.dataset.ook;
+ if(!confirm('"'+naamVan(id)+'" samenvoegen met jou ('+naamVan(me)+')? Berichten van "'+naamVan(id)+'" worden dan jouw berichten. Doe dit alleen als dat echt jij bent.'))return;
+ try{await roomZet({alias:{[id]:me},leden:{[id]:F.deleteField()},gel:{[id]:F.deleteField()},ont:{[id]:F.deleteField()},typt:{[id]:F.deleteField()}});delete leden[id];alias[id]=me;zetMsgs();render();renderPersonen()}catch(x){fout(x)}};
 function renderAvInst(){const b=$('#avBtn'),f=(leden[me]||{}).foto;b.setAttribute('style',avStijl(me));b.textContent=f?'':naamVan(me).slice(0,1).toUpperCase();$('#avWeg').hidden=!f}
 $('#avBtn').onclick=()=>$('#avIn').click();
 $('#avIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;try{const d=await maakAvatar(f);await bewaarMij(naamVan(me),kleurVan(me),d);renderAvInst();renderKop()}catch(x){fout(x,'Deze foto kon niet worden gelezen.')}};
@@ -598,7 +614,7 @@ $('#avWeg').onclick=async()=>{try{await bewaarMij(naamVan(me),kleurVan(me),'');r
 $('#instBtn').onclick=()=>{
  const m=leden[me]||{};$('#instNaam').value=m.naam||'';
  kleurKnoppen($('#kleurInst'),kleurVan(me),k=>{bewaarMij(($('#instNaam').value.trim()||m.naam||'Ik').slice(0,30),k).catch(fout);render();renderAvInst()});
- renderAvInst();$('#ver').textContent=APP_VERSION;$('#deelNote').textContent='';renderPush();$('#dlgInst').showModal();document.activeElement&&document.activeElement.blur();$('#dlgInst').scrollTop=0;
+ renderAvInst();renderPersonen();$('#ver').textContent=APP_VERSION;$('#deelNote').textContent='';renderPush();$('#dlgInst').showModal();document.activeElement&&document.activeElement.blur();$('#dlgInst').scrollTop=0;
 };
 $('#instNaam').onchange=()=>{const n=$('#instNaam').value.trim().slice(0,30);if(n)bewaarMij(n,kleurVan(me)).catch(fout)};
 $('#instDicht').onclick=()=>$('#dlgInst').close();
@@ -652,6 +668,8 @@ $('#wieLijst').onclick=e=>{const b=e.target.closest('button');if(!b)return;me=b.
 let nieuwGesprek=false;
 $('#wieBtn').onclick=async()=>{
  const naam=$('#naamIn').value.trim().slice(0,30);if(!naam){$('#wieNote').textContent='Vul je naam in.';$('#naamIn').focus();return}
+ const zelfde=Object.keys(leden).find(id=>leden[id].naam.trim().toLowerCase()===naam.toLowerCase());
+ if(zelfde){me=zelfde;ls.set('oo-me',me);syncPush();toonApp();markeer();return}
  me='m'+rnd(12);ls.set('oo-me',me);
  try{await bewaarMij(naam,startKleur)}catch(e){fout(e,'Opslaan lukte niet. Controleer je verbinding.');$('#wieNote').textContent=$('#note').textContent;return}
  syncPush();toonApp();
@@ -662,7 +680,7 @@ async function verbind(){
  let eerste=true;
  watchRoom(()=>{
   if(eerste){eerste=false;if(me&&leden[me])toonApp();else{if(me&&!leden[me]&&Object.keys(leden).length)me='';toonWie()}}
-  syncPush();if(!$('#app').hidden){render();renderPush()}
+  zetMsgs();syncPush();if(!$('#app').hidden){render();renderPush()}
  });
  watchMsgs();
 }
