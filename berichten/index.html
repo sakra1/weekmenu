@@ -24,10 +24,16 @@ button,input,textarea{font:inherit;color:inherit}
 .app{position:fixed;left:0;right:0;top:var(--top);height:var(--vh);display:flex;flex-direction:column;max-width:760px;margin:0 auto}
 header{flex:none;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(120deg,#7a4dff,#c246c9 60%,#ff5a8a);color:#fff;box-shadow:0 4px 14px rgba(122,77,255,.25)}
 header .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;background:rgba(255,255,255,.25);flex:none}
+header .av{background-size:cover;background-position:center;border:0;color:#fff;cursor:pointer;padding:0}
 header .ti{flex:1}
+.mijav{display:flex;align-items:center;gap:12px;margin:10px 0 4px}
+.avgroot{width:72px;height:72px;border-radius:50%;border:0;display:grid;place-items:center;font-size:30px;font-weight:700;color:#fff;background:var(--k) center/cover;cursor:pointer;flex:none}
+.mijav .klein{flex:1}
 header h1{margin:0;font-size:19px;line-height:1.15;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header small{display:block;font-size:13px;opacity:.9;min-height:1.2em}
 .ib{min-width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:20px;cursor:pointer}
+.ib.gear{width:52px;height:52px;display:grid;place-items:center;padding:0}
+.ib.gear svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .note{margin:8px 12px 0;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px}
 .note:empty{display:none}
 #list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch}
@@ -109,7 +115,7 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
 .start .sub{text-align:center;color:var(--mute);margin:0 0 18px}
 .wie{display:flex;flex-direction:column;gap:8px;margin:10px 0}
 .wie button{display:flex;align-items:center;gap:10px;text-align:left}
-.wie i{width:22px;height:22px;border-radius:50%;background:var(--k);flex:none}
+.wie i{width:30px;height:30px;border-radius:50%;background:var(--k) center/cover;flex:none}
 .tip{margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,var(--card));font-size:14px;display:flex;gap:8px;align-items:flex-start}
 .tip button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--mute);padding:0 4px}
 .tip div{flex:1}
@@ -150,9 +156,9 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
 <!-- het gesprek -->
 <div class="app" id="app" hidden>
  <header>
-  <div class="av" id="av"></div>
+  <button class="av" id="av" aria-label="Profielfoto"></button>
   <div class="ti"><h1 id="titel">Onder ons</h1><small id="sub"></small></div>
-  <button class="ib" id="instBtn" aria-label="Instellingen">⚙︎</button>
+  <button class="ib gear" id="instBtn" aria-label="Instellingen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
  </header>
  <div class="tip" id="tipThuis" hidden><div>📲 <b>Zet de app op je beginscherm</b> voor meldingen: tik onderin Safari op Deel (het vierkantje met pijl) en kies <i>Zet op beginscherm</i>. Open hem daarna vanaf het beginscherm.</div><button aria-label="Sluiten" id="tipDicht">✕</button></div>
  <div class="tip" id="tipMeld" hidden><div>🔔 Zet de meldingen aan via ⚙︎, dan zie je het meteen als er een bericht is.</div><button aria-label="Sluiten" id="tipMeldDicht">✕</button></div>
@@ -186,6 +192,8 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
 <dialog id="dlgInst">
  <h2>Instellingen</h2>
  <h3>Jij</h3>
+ <div class="mijav"><button class="avgroot" id="avBtn" aria-label="Profielfoto kiezen"></button><div class="klein">Tik op het rondje om een profielfoto te kiezen. <button class="btn" id="avWeg" style="margin-top:6px;padding:6px 10px;font-size:13px">Foto weghalen</button></div></div>
+ <input type="file" id="avIn" accept="image/*" hidden>
  <input class="veld" id="instNaam" maxlength="30" placeholder="Je naam">
  <div class="kleuren" id="kleurInst"></div>
 
@@ -235,7 +243,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11a';
+const APP_VERSION='2026-12-11c';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -294,7 +302,7 @@ const BK='oo-bk-';
 async function roomVerwerk(d){
  room=d||{};
  const l={};
- await Promise.all(Object.entries(room.leden||{}).map(async([id,c])=>{const v=await decOf(c);if(v&&typeof v.naam==='string')l[id]={naam:v.naam.slice(0,30),kleur:v.kleur}}));
+ await Promise.all(Object.entries(room.leden||{}).map(async([id,c])=>{const v=await decOf(c);if(v&&typeof v.naam==='string')l[id]={naam:v.naam.slice(0,30),kleur:v.kleur,foto:typeof v.foto==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.foto)&&v.foto.length<200000?v.foto:''}}));
  leden=l;gel=room.gel||{};ont=room.ont||{};typt=room.typt||{};pushDoc=room.push&&typeof room.push==='object'?room.push:{};
  const w=await decOf(room.w);werker=w&&typeof w.u==='string'?w.u:'';
 }
@@ -374,8 +382,8 @@ function render(){
 let plakOnder=false,meerGeladen=false;
 function renderKop(){
  const a=anderen();const naam=a.map(naamVan).join(' & ')||'Onder ons';
- $('#titel').textContent=naam;$('#av').textContent=(a.length?naamVan(a[0]):'💬').slice(0,1).toUpperCase();
- $('#av').style.background=a.length?kleurVan(a[0]):'';
+ $('#titel').textContent=naam;const af=a.length&&leden[a[0]].foto;$('#av').textContent=af?'':(a.length?naamVan(a[0]):'💬').slice(0,1).toUpperCase();
+ $('#av').setAttribute('style',a.length?'background-color:'+kleurVan(a[0])+(af?';background-image:url('+af+')':''):'');
  const nu=Date.now(),tikt=a.filter(id=>nu-(typt[id]||0)<7000);
  $('#sub').textContent=tikt.length?'typt…':a.length?'':'Wacht op je partner…';
  clearTimeout(renderKop.t);if(tikt.length)renderKop.t=setTimeout(renderKop,2000);
@@ -496,6 +504,7 @@ L.addEventListener('click',e=>{
  const n=Date.now();if(laatsteTik.id===m.id&&n-laatsteTik.t<350){laatsteTik={id:'',t:0};if((m.r||{})[me]!=='❤️')reageer(m,'❤️')}else laatsteTik={id:m.id,t:n};
 });
 $('#dlgFoto').onclick=()=>$('#dlgFoto').close();
+$('#av').onclick=()=>{const a=anderen();const f=a.length&&leden[a[0]].foto;if(f){$('#fotoGroot').src=f;$('#dlgFoto').showModal()}};
 
 /* ---------- meldingen (web push via de Weekmenu-worker bij Cloudflare) ---------- */
 const pushKan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -578,11 +587,18 @@ $('#werkerBtn').onclick=async()=>{
 
 /* ---------- instellingen ---------- */
 function kleurKnoppen(el,gekozen,cb){el.innerHTML=KLEUREN.map(k=>'<button style="--k:'+k+'" data-k="'+k+'" aria-label="Kleur" aria-pressed="'+(k===gekozen)+'"></button>').join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.k)}}
-async function bewaarMij(naam,kleur){leden[me]={naam,kleur};await roomZet({leden:{[me]:await enc({naam,kleur})}})}
+async function bewaarMij(naam,kleur,foto=(leden[me]||{}).foto||''){leden[me]={naam,kleur,foto};const o={naam,kleur};if(foto)o.foto=foto;await roomZet({leden:{[me]:await enc(o)}})}
+// profielfoto: vierkant uitsnijden en verkleinen tot 256 px
+async function maakAvatar(file){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});const z=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(img,(img.naturalWidth-z)/2,(img.naturalHeight-z)/2,z,z,0,0,256,256);URL.revokeObjectURL(img.src);return c.toDataURL('image/jpeg',.85)}
+const avStijl=id=>{const f=(leden[id]||{}).foto;return '--k:'+kleurVan(id)+(f?';background-image:url('+f+')':'')};
+function renderAvInst(){const b=$('#avBtn'),f=(leden[me]||{}).foto;b.setAttribute('style',avStijl(me));b.textContent=f?'':naamVan(me).slice(0,1).toUpperCase();$('#avWeg').hidden=!f}
+$('#avBtn').onclick=()=>$('#avIn').click();
+$('#avIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;try{const d=await maakAvatar(f);await bewaarMij(naamVan(me),kleurVan(me),d);renderAvInst();renderKop()}catch(x){fout(x,'Deze foto kon niet worden gelezen.')}};
+$('#avWeg').onclick=async()=>{try{await bewaarMij(naamVan(me),kleurVan(me),'');renderAvInst();renderKop()}catch(x){fout(x)}};
 $('#instBtn').onclick=()=>{
  const m=leden[me]||{};$('#instNaam').value=m.naam||'';
- kleurKnoppen($('#kleurInst'),kleurVan(me),k=>{bewaarMij(($('#instNaam').value.trim()||m.naam||'Ik').slice(0,30),k).catch(fout);render()});
- $('#ver').textContent=APP_VERSION;$('#deelNote').textContent='';renderPush();$('#dlgInst').showModal();document.activeElement&&document.activeElement.blur();$('#dlgInst').scrollTop=0;
+ kleurKnoppen($('#kleurInst'),kleurVan(me),k=>{bewaarMij(($('#instNaam').value.trim()||m.naam||'Ik').slice(0,30),k).catch(fout);render();renderAvInst()});
+ renderAvInst();$('#ver').textContent=APP_VERSION;$('#deelNote').textContent='';renderPush();$('#dlgInst').showModal();document.activeElement&&document.activeElement.blur();$('#dlgInst').scrollTop=0;
 };
 $('#instNaam').onchange=()=>{const n=$('#instNaam').value.trim().slice(0,30);if(n)bewaarMij(n,kleurVan(me)).catch(fout)};
 $('#instDicht').onclick=()=>$('#dlgInst').close();
@@ -628,7 +644,7 @@ let startKleur=KLEUREN[0];
 function toonWie(){
  $('#stapLink').hidden=true;$('#stapWie').hidden=false;
  const b=Object.entries(leden);$('#wieBestaand').hidden=!b.length;
- $('#wieLijst').innerHTML=b.map(([id,v])=>'<button class="btn" data-id="'+esc(id)+'"><i style="--k:'+kleurVan(id)+'"></i>Ik ben '+esc(v.naam)+'</button>').join('');
+ $('#wieLijst').innerHTML=b.map(([id,v])=>'<button class="btn" data-id="'+esc(id)+'"><i style="'+avStijl(id)+'"></i>Ik ben '+esc(v.naam)+'</button>').join('');
  const bezet=b.map(([,v])=>v.kleur);startKleur=KLEUREN.find(k=>!bezet.includes(k))||KLEUREN[0];
  kleurKnoppen($('#kleurStart'),startKleur,k=>startKleur=k);
 }
