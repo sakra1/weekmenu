@@ -26,7 +26,7 @@ header{flex:none;display:flex;align-items:center;gap:10px;padding:max(10px,env(s
 header .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;background:rgba(255,255,255,.25);flex:none}
 header .av{background-size:cover;background-position:center;border:0;color:#fff;cursor:pointer;padding:0}
 header .ti{flex:1}
-.mijav{display:flex;align-items:center;gap:12px;margin:10px 0 4px}
+.mijav{display:flex;align-items:center;gap:14px;margin:6px 0 0}
 .avgroot{width:72px;height:72px;border-radius:50%;border:0;display:grid;place-items:center;font-size:30px;font-weight:700;color:#fff;background:var(--k) center/cover;cursor:pointer;flex:none}
 .mijav .klein{flex:1}
 header h1{margin:0;font-size:19px;line-height:1.15;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -108,6 +108,21 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
 #dlgFoto{padding:0;background:#000;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0}
 #dlgFoto img{width:100%;height:100%;object-fit:contain}
 #dlgFoto .ib{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;background:rgba(255,255,255,.2)}
+#dlgInst{padding:16px 18px}
+#dlgInst .kop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#dlgInst .kop h2{margin:0}
+#dlgInst .kop .btn{padding:8px 16px}
+#dlgInst h3{margin:14px 0 2px}
+#dlgInst p.klein{margin:4px 0}
+#dlgInst p.klein:empty{display:none}
+#dlgInst details{border-top:1px solid var(--line);padding:9px 0 0;margin-top:10px}
+#dlgInst summary{font-size:14px;color:var(--mute);cursor:pointer}
+.avwrap{position:relative;flex:none}
+.avcam{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.2);pointer-events:none}
+.avweg{position:absolute;left:-4px;top:-4px;width:24px;height:24px;border-radius:50%;border:0;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:12px;cursor:pointer;padding:0}
+.mijrest{flex:1}
+.mijrest .kleuren{gap:5px;margin-top:8px}
+.mijrest .kleuren button{width:24px;height:24px;border-width:2px}
 /* startscherm */
 .start{position:fixed;inset:0;overflow:auto;padding:max(30px,env(safe-area-inset-top)) 20px 30px;background:var(--bg)}
 .start .kaart{max-width:420px;margin:0 auto;background:var(--card);border-radius:22px;padding:24px;box-shadow:0 10px 30px rgba(122,77,255,.12)}
@@ -191,44 +206,40 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
 
 <!-- instellingen -->
 <dialog id="dlgInst">
- <h2>Instellingen</h2>
- <h3>Jij</h3>
- <div class="mijav"><button class="avgroot" id="avBtn" aria-label="Profielfoto kiezen"></button><div class="klein">Tik op het rondje om een profielfoto te kiezen. <button class="btn" id="avWeg" style="margin-top:6px;padding:6px 10px;font-size:13px">Foto weghalen</button></div></div>
- <input type="file" id="avIn" accept="image/*" hidden>
- <input class="veld" id="instNaam" maxlength="30" placeholder="Je naam">
- <div class="kleuren" id="kleurInst"></div>
-
- <div id="personenBlok" hidden>
-  <h3>Anderen in dit gesprek</h3>
-  <p class="klein">Sta je er zelf twee keer in (bijvoorbeeld via Safari én via het beginscherm)? Tik dan bij die andere op <i>Dat ben ik ook</i>.</p>
-  <div class="wie" id="personen"></div>
+ <div class="kop"><h2>Instellingen</h2><button class="btn pri" id="instDicht">Klaar</button></div>
+ <div class="mijav">
+  <div class="avwrap"><button class="avgroot" id="avBtn" aria-label="Profielfoto kiezen"></button><span class="avcam" aria-hidden="true">📷</span><button class="avweg" id="avWeg" aria-label="Foto weghalen">✕</button></div>
+  <div class="mijrest"><input class="veld" id="instNaam" maxlength="30" placeholder="Je naam"><div class="kleuren" id="kleurInst"></div></div>
  </div>
+ <input type="file" id="avIn" accept="image/*" hidden>
 
- <h3>Meldingen op deze telefoon</h3>
+ <h3>Meldingen</h3>
+ <div class="knoppen" style="margin-top:4px"><button class="btn" id="pushBtn">🔔 Meldingen aan</button><button class="btn" id="pushTest" hidden>Test</button></div>
  <p class="klein" id="pushNote"></p>
- <div class="knoppen"><button class="btn" id="pushBtn">🔔 Meldingen aan</button><button class="btn" id="pushTest" hidden>Testmelding</button></div>
 
- <details id="werkerBlok" style="margin-top:14px">
-  <summary class="klein" style="cursor:pointer">Koppeling voor meldingen <span id="werkerStatus"></span></summary>
-  <p class="klein">Meldingen gaan via dezelfde koppeling bij Cloudflare als het Weekmenu. Plak hier één keer je <b>Weekmenu-link</b>; de app haalt het adres dan zelf op. Dit hoeft maar op één telefoon.</p>
+ <h3>Koppellink</h3>
+ <p class="klein">Om nog een telefoon of iPad te koppelen. Deel hem alleen rechtstreeks en bewaar hem goed.</p>
+ <div class="knoppen" style="margin-top:4px"><button class="btn" id="deelBtn">Delen</button><button class="btn" id="kopieBtn">Kopiëren</button></div>
+ <p class="klein" id="deelNote"></p>
+
+ <details id="werkerBlok">
+  <summary>Koppeling voor meldingen <span id="werkerStatus"></span></summary>
+  <p class="klein">Plak hier één keer je <b>Weekmenu-link</b>; de meldingen gaan via dezelfde koppeling bij Cloudflare. Dit hoeft maar op één telefoon.</p>
   <input class="veld" id="werkerIn" placeholder="Weekmenu-link" autocomplete="off" autocapitalize="off" spellcheck="false">
   <div class="knoppen r"><button class="btn" id="werkerBtn">Opslaan</button></div>
   <p class="klein" id="werkerNote"></p>
  </details>
-
- <h3>Nog een telefoon of iPad koppelen</h3>
- <p class="klein">Met deze link kom je in het gesprek. Iedereen die hem heeft kan meelezen, dus deel hem alleen rechtstreeks (bijvoorbeeld met AirDrop) en bewaar hem goed: zonder deze link zijn de berichten niet meer te lezen.</p>
- <div class="knoppen"><button class="btn" id="deelBtn">Koppellink delen</button><button class="btn" id="kopieBtn">Kopiëren</button></div>
- <p class="klein" id="deelNote"></p>
-
- <details style="margin-top:14px">
-  <summary class="klein" style="cursor:pointer">Hoe werkt het?</summary>
-  <p class="klein">Berichten en foto's worden op je telefoon versleuteld voordat ze worden verstuurd. De sleutel zit in de koppellink en staat alleen op jullie telefoons. Firebase (de opslag) en Cloudflare (de meldingen) zien alleen onleesbare tekst.</p>
-  <p class="klein">Vinkjes: 🕓 nog niet verstuurd (geen verbinding), ✓ verstuurd, ✓✓ grijs: binnen op de andere telefoon, ✓✓ blauw: gelezen.</p>
-  <p class="klein">Lang drukken op een bericht: reageren met een emoji, antwoorden, kopiëren of verwijderen. Twee keer tikken: ❤️.</p>
+ <details id="personenBlok" hidden>
+  <summary>Sta je er twee keer in?</summary>
+  <p class="klein">Tik bij de persoon die ook jij bent op <i>Dat ben ik ook</i>.</p>
+  <div class="wie" id="personen"></div>
+ </details>
+ <details>
+  <summary>Hoe werkt het?</summary>
+  <p class="klein">Berichten en foto's worden op je telefoon versleuteld. De sleutel zit in de koppellink en staat alleen op jullie telefoons; Firebase en Cloudflare zien alleen onleesbare tekst.</p>
+  <p class="klein">🕓 nog niet verstuurd, ✓ verstuurd, ✓✓ grijs: binnen, ✓✓ blauw: gelezen. Lang drukken op een bericht: reageren, antwoorden, kopiëren of verwijderen. Twee keer tikken: ❤️.</p>
   <p class="klein">Versie <span id="ver"></span></p>
  </details>
- <div class="knoppen r"><button class="btn pri" id="instDicht">Klaar</button></div>
 </dialog>
 
 <!-- koppellink delen na het starten -->
@@ -250,7 +261,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-11g';
+const APP_VERSION='2026-12-11h';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
