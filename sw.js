@@ -12,14 +12,31 @@ self.addEventListener('push', e => {
   const proef = d.test && d.titel === 'Weekmenu';
   const aanw = d.test && !proef;
   const titel = proef ? 'Weekmenu' : d.titel ? (aanw ? '🍽️ ' : '💬 ') + d.titel : 'Weekmenu';
-  e.waitUntil(self.registration.showNotification(titel, {
-    body: d.tekst || 'Nieuw bericht in het weekmenu',
-    icon: 'weekmenu-logo-180.png',
-    vibrate: [200, 100, 200],
-    tag: proef ? 'weekmenu-test' : undefined,
-    data: { chat: !d.test }
-  }));
+  e.waitUntil((async () => {
+    await self.registration.showNotification(titel, {
+      body: d.tekst || 'Nieuw bericht in het weekmenu',
+      icon: 'weekmenu-logo-180.png',
+      vibrate: [200, 100, 200],
+      tag: proef ? 'weekmenu-test' : undefined,
+      data: { chat: !d.test, telt: !proef }
+    });
+    if (!proef) await zetBolletje();
+  })());
 });
+
+// Bolletje met een getal op het app-icoon: het aantal meldingen dat nog in het
+// meldingencentrum staat. De app zelf zet het weer goed (of weg) zodra hij opent.
+async function zetBolletje() {
+  try {
+    if (!self.navigator.setAppBadge) return;
+    let n = 1;
+    try {
+      const lijst = await self.registration.getNotifications();
+      n = Math.max(1, lijst.filter(x => x.data && x.data.telt).length);
+    } catch (x) {}
+    await self.navigator.setAppBadge(n);
+  } catch (x) {}
+}
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
