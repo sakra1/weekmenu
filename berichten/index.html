@@ -328,7 +328,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12a';
+const APP_VERSION='2026-12-12b';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -496,7 +496,9 @@ setInterval(()=>{if(!$('#app').hidden)renderKop()},3600e3);
 /* ---------- dagelijkse dierenvraag ---------- */
 let VRAGEN=null;const duelCache=new Map();
 const vandaagStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-function vraagVan(dag){if(!VRAGEN||!VRAGEN.length)return null;const [y,m,d]=dag.split('-').map(Number),nr=Math.floor(Date.UTC(y,m-1,d)/864e5);return VRAGEN[((nr*61)%VRAGEN.length+VRAGEN.length)%VRAGEN.length]}
+// sleutel: 'JJJJ-MM-DD' voor de vraag van de dag, 'JJJJ-MM-DD+1' enz. voor extra vragen
+function vraagVan(sl){if(!VRAGEN||!VRAGEN.length)return null;const [dag,x]=sl.split('+'),[y,m,d]=dag.split('-').map(Number),nr=Math.floor(Date.UTC(y,m-1,d)/864e5),n=Number(x||0),N=VRAGEN.length;return VRAGEN[(((nr*61+n*29)%N)+N)%N]}
+let duelExtra={dag:'',n:0};const MAX_EXTRA=5;
 async function duelAntw(c){if(typeof c!=='string')return null;if(!duelCache.has(c))duelCache.set(c,decOf(c));const v=await duelCache.get(c);return v&&(typeof v.a==='number'&&isFinite(v.a))?v.a:null}
 // punten: meerkeuze = 1 punt per goed antwoord; schatting = 1 punt voor wie het dichtst bij zit (alleen als jullie allebei antwoordden)
 function punten(q,ant){const p={};if(!q)return p;const ids=Object.keys(ant).filter(id=>ant[id]!=null);
@@ -505,12 +507,15 @@ function punten(q,ant){const p={};if(!q)return p;const ids=Object.keys(ant).filt
  return p}
 async function duelStaat(){
  const alle=room.duel&&typeof room.duel==='object'?room.duel:{},vandaag=vandaagStr(),stand={},dagen={};
- for(const [dag,v] of Object.entries(alle)){if(!/^\d{4}-\d{2}-\d{2}$/.test(dag)||!v||typeof v!=='object')continue;
+ let ronde=0;
+ for(const [sl,v] of Object.entries(alle)){if(!/^\d{4}-\d{2}-\d{2}(\+[1-9])?$/.test(sl)||!v||typeof v!=='object')continue;const dag=sl.slice(0,10);
   const ant={};for(const [id,c] of Object.entries(v)){const a=await duelAntw(c);if(a!=null)ant[alias[id]||id]=a}
-  dagen[dag]=ant;
-  const q=vraagVan(dag),beide=Object.keys(ant).length>=2;
+  dagen[sl]=ant;if(dag===vandaag)ronde=Math.max(ronde,Number(sl.split('+')[1]||0));
+  const q=vraagVan(sl),beide=Object.keys(ant).length>=2;
   if(q&&(beide||dag<vandaag)){const p=punten(q,ant);for(const id in p)stand[id]=(stand[id]||0)+p[id]}}
- return {vandaag,q:vraagVan(vandaag),ant:dagen[vandaag]||{},stand};
+ if(duelExtra.dag===vandaag)ronde=Math.max(ronde,duelExtra.n);
+ const key=vandaag+(ronde?'+'+ronde:'');
+ return {vandaag,ronde,key,q:vraagVan(key),ant:dagen[key]||{},stand};
 }
 async function renderDuel(){
  const b=$('#duelBalk');if(!b)return;
@@ -518,14 +523,14 @@ async function renderDuel(){
  const a=anderen()[0];if(!me||!a||!VRAGEN.length){b.hidden=true;return}
  const st=await duelStaat();if(!st.q){b.hidden=true;return}
  const ik=st.ant[me]!=null,zij=st.ant[a]!=null,sc=(st.stand[me]||0)+' – '+(st.stand[a]||0);
- b.innerHTML='<span>🦉</span><b>'+(ik&&zij?'Dierenvraag: bekijk de uitslag':ik?'Wacht op '+esc(naamVan(a))+'…':zij?esc(naamVan(a))+' heeft geantwoord, nu jij!':'Dierenvraag van vandaag')+'</b>'+(!ik?'<span class="nieuw">nieuw</span>':'')+'<span class="stand">'+sc+'</span>';
+ b.innerHTML='<span>🦉</span><b>'+(ik&&zij?'Dierenvraag: bekijk de uitslag':st.ronde&&!ik&&!zij?'Extra dierenvraag':ik?'Wacht op '+esc(naamVan(a))+'…':zij?esc(naamVan(a))+' heeft geantwoord, nu jij!':'Dierenvraag van vandaag')+'</b>'+(!ik?'<span class="nieuw">nieuw</span>':'')+'<span class="stand">'+sc+'</span>';
  b.hidden=false;
  if($('#dlgDuel').open)toonDuel(st);
 }
 function toonDuel(st){
  const q=st.q,a=anderen()[0],ik=st.ant[me],zij=st.ant[a],el=$('#duelInhoud');
  const fmt=x=>q.a?esc(q.a[x]??'?'):esc(q.e?Number(x).toLocaleString('nl-NL'):String(x))+(q.e?' '+esc(q.e):'');
- let h='<p class="vraag">'+esc(q.v)+'</p>';
+ let h=(st.ronde?'<p class="klein">Extra vraag '+st.ronde+'</p>':'')+'<p class="vraag">'+esc(q.v)+'</p>';
  if(ik==null){
   if(q.a)h+='<div class="opties">'+q.a.map((t,i)=>'<button class="btn" data-i="'+i+'">'+esc(t)+'</button>').join('')+'</div>';
   else h+='<div class="schat"><input class="veld" id="duelGetal" inputmode="decimal" placeholder="Jouw schatting" autocomplete="off"><span>'+esc(q.e||'')+'</span><button class="btn pri" id="duelOk">Klaar</button></div>';
@@ -537,16 +542,18 @@ function toonDuel(st){
   if(zij==null)h+='<p class="klein">'+esc(naamVan(a))+' heeft nog niet geantwoord.</p>';
   else{const p=punten(q,st.ant);h+='<p><b>'+(p[me]&&p[a]?'Allebei een punt! 🤝':p[me]?'Jij wint vandaag! 🏆':p[a]?esc(naamVan(a))+' wint vandaag! 🏆':'Niemand een punt vandaag.')+'</b></p>'}
   if(q.u)h+='<div class="uitleg">💡 '+esc(q.u)+'</div>';
+  if(zij!=null&&st.ronde<MAX_EXTRA)h+='<div class="knoppen" style="justify-content:center"><button class="btn pri" id="duelMeer">➕ Nog een vraag</button></div>';
  }
  h+='<div class="scorebord"><div>Jij<b>'+(st.stand[me]||0)+'</b></div><div>'+esc(naamVan(a))+'<b>'+(st.stand[a]||0)+'</b></div></div><p class="klein" style="text-align:center">Elke dag een nieuwe vraag.</p>';
  el.innerHTML=h;
  el.querySelectorAll('.opties button[data-i]').forEach(x=>x.onclick=()=>duelKies(Number(x.dataset.i)));
+ const meer=el.querySelector('#duelMeer');if(meer)meer.onclick=async()=>{duelExtra={dag:st.vandaag,n:st.ronde+1};toonDuel(await duelStaat())};
  const ok=el.querySelector('#duelOk');if(ok)ok.onclick=()=>{const v=parseFloat(String($('#duelGetal').value).replace(/\s/g,'').replace(/\./g,'').replace(',','.'));if(isFinite(v))duelKies(v)};
 }
 async function duelKies(v){
- const dag=vandaagStr();
- try{await roomZet({duel:{[dag]:{[me]:await enc({a:v})}}})}catch(e){fout(e);return}
- pushStuur('🦉 heeft de dierenvraag van vandaag beantwoord. Nu jij!');
+ const st=await duelStaat();if(st.vandaag!==vandaagStr())return;
+ try{await roomZet({duel:{[st.key]:{[me]:await enc({a:v})}}})}catch(e){fout(e);return}
+ pushStuur(st.ronde?'🦉 heeft een extra dierenvraag beantwoord. Nu jij!':'🦉 heeft de dierenvraag van vandaag beantwoord. Nu jij!');
  renderDuel();
 }
 $('#duelBalk').onclick=async()=>{const st=await duelStaat();if(!st.q)return;toonDuel(st);$('#dlgDuel').showModal()};
