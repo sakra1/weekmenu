@@ -348,7 +348,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12j';
+const APP_VERSION='2026-12-12k';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -559,7 +559,7 @@ function toonDuel(st){
  let h='<p class="vraag">'+esc(q.v)+'</p>';
  if(ik==null){
   if(q.a)h+='<div class="opties">'+q.a.map((t,i)=>'<button class="btn" data-i="'+i+'"><span>'+esc(t)+'</span></button>').join('')+'</div>';
-  else h+='<div class="schat"><label><input class="veld" id="duelGetal" inputmode="decimal" placeholder="Schatting" autocomplete="off"><i>'+esc(q.e||'')+'</i></label><button class="btn pri" id="duelOk">Klaar</button></div>';
+  else h+='<div class="schat"><label><input class="veld" id="duelGetal" inputmode="decimal" placeholder="Schatting" autocomplete="off"><i>'+esc(q.e||'')+'</i></label><button class="btn pri" id="duelOk">Verstuur</button></div>';
   h+='<p class="hint">Het antwoord van '+esc(naamVan(a))+' zie je zodra je zelf hebt geantwoord.</p>';
  }else{
   const p=zij!=null?punten(q,st.ant):{};
