@@ -440,11 +440,16 @@ async function firebaseApi(cfg,code){
  const merge=(ref,data)=>F.setDoc(ref,data,{merge:true}).catch(fail);
  let loaded=false;const timer=setTimeout(()=>{if(!loaded)note('Nog geen verbinding. Wat je invult wordt bewaard en later verstuurd.')},10000);
  const ok=s=>{if(!s.metadata.fromCache&&!loaded){loaded=true;clearTimeout(timer);note('')}};
+ // Eigen reservekopie van de laatst opgehaalde gegevens, voor als de Firestore-cache leeg is zonder verbinding.
+ const BK='weekmenu-c-'+code+'-';
+ const bkGet=k=>{try{return JSON.parse(localStorage.getItem(BK+k))}catch(e){return null}};
+ const bkSet=(k,v)=>{try{localStorage.setItem(BK+k,JSON.stringify(v));const ks=[];for(let i=0;i<localStorage.length;i++){const x=localStorage.key(i);if(x&&x.startsWith(BK)&&x!==BK+'gezin')ks.push(x)}ks.sort().slice(0,-12).forEach(x=>localStorage.removeItem(x))}catch(e){}};
+ const bron=(s,k)=>{if(!s.metadata.fromCache){const d=s.data()||{};bkSet(k,d);return d}return s.exists()?s.data():(bkGet(k)||{})};
  return{
-  watchMembers(cb){F.onSnapshot(fam,{includeMetadataChanges:true},s=>{ok(s);const dt=s.data()||{},m=dt.members||{};cb(Object.entries(m).filter(([,v])=>v).map(([id,v])=>({id,...v})),dt)},fail)},
+  watchMembers(cb){F.onSnapshot(fam,{includeMetadataChanges:true},s=>{ok(s);const dt=bron(s,'gezin'),m=dt.members||{};cb(Object.entries(m).filter(([,v])=>v).map(([id,v])=>({id,...v})),dt)},fail)},
   setAgenda(url){merge(fam,{agendaUrl:url||F.deleteField()})},
   setEtenstijd(t,e){merge(fam,{etenstijd:t||F.deleteField(),etenstijdTot:e||F.deleteField()})},
-  watchWeek(k,cb){return F.onSnapshot(wref(k),{includeMetadataChanges:true},s=>{ok(s);const d=s.data()||{};cb(d.menu||{},d.att||{},d.rec||{})},fail)},
+  watchWeek(k,cb){return F.onSnapshot(wref(k),{includeMetadataChanges:true},s=>{ok(s);const d=bron(s,k);cb(d.menu||{},d.att||{},d.rec||{})},fail)},
   setMenu(k,d,dish){merge(wref(k),{menu:{[d]:dish===null?F.deleteField():dish}})},
   setAtt(k,d,m,s){merge(wref(k),{att:{[d+'_'+m]:s||F.deleteField()}})},
   setRec(k,d,u){merge(wref(k),{rec:{[d]:u||F.deleteField()}})},
@@ -857,7 +862,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11q';
+const APP_VERSION='2026-12-11r';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
