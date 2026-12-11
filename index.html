@@ -100,7 +100,18 @@ body{overscroll-behavior:none}
 @media(max-width:380px){h1{font-size:21px}}
 .dot.hd2{position:absolute;top:-6px;right:-6px;margin:0;box-shadow:0 0 0 2px #ff5a5f}
 .chatdlg .chat{margin:0;border:0;padding:0;background:none}
-#dlgChat .row.stick{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:10px 20px 14px;background:var(--bg);border-top:1px solid var(--line)}
+#dlgChat{width:min(96vw,560px);height:min(calc(100dvh - 24px),820px)}
+#dlgChat[open]{display:flex;flex-direction:column;overflow:hidden}
+#dlgChat .chat{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+#dlgChat .chat h2{font-size:20px}
+#dlgChat .msgs{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-content:start;gap:8px;padding:4px 6px;margin:0 -6px}
+#dlgChat .msgs{display:flex;flex-direction:column}
+#dlgChat .msgs>li:first-child{margin-top:auto}
+#dlgChat .msgs li{font-size:17px;padding:4px 6px;flex:none}
+#dlgChat .msgs time{font-size:13px}
+#dlgChat .row.stick{position:static;flex:none}
+@media(max-width:520px){#dlgChat{width:calc(100vw - 12px);height:calc(100dvh - 12px);max-height:none;padding:16px}#dlgChat .row.stick{margin:10px -16px -16px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}}
+#dlgChat .row.stick{margin:12px -20px -20px;padding:10px 20px 14px;background:var(--bg);border-top:1px solid var(--line)}
 .msgs b{font-weight:600}
 .msgs time{color:var(--mute);font-size:12px;margin-left:6px;white-space:nowrap}
 .msgs .empty{color:var(--mute);font-size:14px}
@@ -551,17 +562,18 @@ const unread=list=>list.filter(x=>x.t>seen&&x.m!==me);
 function markSeen(){const mx=Math.max(seen,...msgs.map(x=>typeof x.t==='number'?x.t:0));if(mx>seen){seen=mx;try{localStorage.setItem('weekmenu-gezien',String(seen))}catch(e){}}}
 function scheduleSeen(){clearTimeout(seenTimer);if(chatVisible&&!document.hidden)seenTimer=setTimeout(()=>{markSeen();setTimeout(renderMsgs,1500);renderMsgsLight()},2500)}
 function renderMsgsLight(){const nw=unread(msgs);$('#dot').hidden=!nw.length;document.title='Weekmenu';try{navigator.clearAppBadge?.()}catch(e){}}
-$('#chatBtn').onclick=()=>{$('#dlgChat').showModal();document.activeElement&&document.activeElement.blur();chatVisible=true;renderMsgs();scheduleSeen();const d=$('#dlgChat');d.scrollTop=d.scrollHeight};
+$('#chatBtn').onclick=()=>{$('#dlgChat').showModal();document.activeElement&&document.activeElement.blur();chatVisible=true;renderMsgs();scheduleSeen();const l=$('#msgs');l.scrollTop=l.scrollHeight};
 $('#chatClose').onclick=()=>$('#dlgChat').close();
 $('#dlgChat').addEventListener('close',()=>{chatVisible=false;clearTimeout(seenTimer);markSeen();renderMsgsLight()});
 document.addEventListener('visibilitychange',scheduleSeen);
 function renderMsgs(){
  const list=msgs.filter(x=>x&&typeof x.tekst==='string'&&typeof x.t==='number').filter(x=>x.t>Date.now()-WEEK_MS).slice().reverse();
- const shown=showAll?list:list.slice(-4);
- $('#more').hidden=list.length<=4;$('#more').textContent=showAll?'Minder':'Ouder';
+ const shown=showAll?list:list.slice(-15);
+ $('#more').hidden=list.length<=15;$('#more').textContent=showAll?'Minder':'Ouder';
  const nw=unread(list);$('#dot').hidden=!nw.length;$('#dot').textContent=nw.length;
  document.title=(nw.length?'('+nw.length+') ':'')+'Weekmenu';try{nw.length?navigator.setAppBadge?.(nw.length):navigator.clearAppBadge?.()}catch(e){}
  $('#msgs').innerHTML=shown.length?shown.map(x=>`<li${nw.includes(x)?' class="new"':''}><b>${esc(nameOf(x.m))}</b>: ${esc(x.tekst)}<time>${esc(when(x.t))}</time></li>`).join(''):'<li class="empty">Nog geen berichten.</li>';
+ if(!showAll){const l=$('#msgs');l.scrollTop=l.scrollHeight}
 }
 function renderMe(){
  const sel=$('#me');if(document.activeElement===sel)return;
@@ -698,7 +710,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-08b';
+const APP_VERSION='2026-12-11a';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
