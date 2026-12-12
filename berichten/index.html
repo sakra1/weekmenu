@@ -201,13 +201,8 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
 .tip{margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,var(--card));font-size:14px;display:flex;gap:8px;align-items:flex-start}
 .tip button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--mute);padding:0 4px}
 .tip div{flex:1}
-/* iOS 26 legt een waas over de bovenrand (tot ~25pt onder de statusbalk). Op de iPhone-app schuift de inhoud van de kopbalk
-   daaronder, en de kopbalk wordt iets compacter zodat er nauwelijks ruimte voor berichten verloren gaat. */
-@media (display-mode: standalone) and (pointer:coarse){
- header{padding-top:calc(env(safe-area-inset-top) + 24px);padding-bottom:7px}
- header .av{width:40px;height:40px}
- .ib.gear{width:40px;height:40px;border-radius:11px}.ib.gear svg{width:25px;height:25px}
- header h1{font-size:18px}header small{font-size:12.5px}
+/* iOS 26 legt een waas over de bovenrand (tot ~25pt onder de statusbalk). In de iPhone-app schuift de inhoud van de kopbalk daaronder. */
+@media (display-mode: standalone) and (pointer:coarse){header{padding-top:calc(env(safe-area-inset-top) + 24px)}}
 </style>
 </head>
 <body>
