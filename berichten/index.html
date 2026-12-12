@@ -20,7 +20,6 @@
 html,body{margin:0;height:100%;overscroll-behavior:none;touch-action:manipulation}
 /* iOS 26 start een beginscherm-app met doorzichtige statusbalk een statusbalk te kort; met 100vh groeit hij naar het hele scherm (github.com/LivingSparks10/ios-pwa-status-bar-gap) */
 @media (display-mode: standalone),(display-mode: fullscreen){html,body{height:100vh}}
-}
 body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden}
 button,input,textarea{font:inherit;color:inherit}
 /* profielfoto's in de vorm van een hartje */
@@ -356,7 +355,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12q';
+const APP_VERSION='2026-12-12r';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
