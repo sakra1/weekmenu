@@ -137,7 +137,7 @@ dialog::backdrop{background:rgba(20,10,30,.45)}
 .regen span{position:absolute;top:-60px;line-height:1;animation:val var(--d) cubic-bezier(.3,.1,.6,1) var(--w) forwards;opacity:0}
 .regen span i{display:block;font-style:normal;animation:zwier 1.6s ease-in-out infinite alternate}
 .regen .snip{width:9px;height:14px;border-radius:2px}
-@keyframes val{0%{opacity:0;transform:translateY(0)}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(calc(var(--vh) + 120px)) rotate(var(--r))}}
+@keyframes val{0%{opacity:0;transform:translateY(0)}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(calc(100vh + 120px)) rotate(var(--r))}}
 @keyframes zwier{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
 /* profielfoto bijsnijden */
 #dlgSnij{text-align:center}
@@ -351,7 +351,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12n';
+const APP_VERSION='2026-12-12o';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -890,7 +890,7 @@ function pasAan(){if(!vv)return;const r=document.documentElement.style;
  // Op de iPhone kan het toetsenbord alleen open zijn als er een invulveld actief is. Zo niet, dan negeren we een verouderde
  // stand van visualViewport (bijv. na terugkeren in de app) en zetten we alles terug bovenaan.
  const typen=/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''),kb=touch?typen&&innerHeight-vv.height>120:innerHeight-vv.height>120;
- if(touch&&!typen){if(window.scrollY)window.scrollTo(0,0);r.setProperty('--vh',innerHeight+'px');r.setProperty('--top','0px')}
+ if(touch&&!typen){if(window.scrollY)window.scrollTo(0,0);r.setProperty('--vh','100%');r.setProperty('--top','0px')}
  else{r.setProperty('--vh',vv.height+'px');r.setProperty('--top',vv.offsetTop+'px')}
  document.body.classList.toggle('kb',(touch&&document.activeElement===T)||kb);
  const L=$('#list');if(pasAan.onder)L.scrollTop=L.scrollHeight}
