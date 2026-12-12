@@ -348,7 +348,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12l';
+const APP_VERSION='2026-12-12m';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -883,9 +883,17 @@ $('#deel2').onclick=deel;$('#deelKlaar').onclick=()=>$('#dlgDeel').close();
 
 /* ---------- iPhone: toetsenbord en beginscherm ---------- */
 const vv=window.visualViewport;
-function pasAan(){if(!vv)return;const r=document.documentElement.style;r.setProperty('--vh',vv.height+'px');r.setProperty('--top',vv.offsetTop+'px');document.body.classList.toggle('kb',(touch&&document.activeElement===T)||innerHeight-vv.height>120);
+function pasAan(){if(!vv)return;const r=document.documentElement.style;
+ // Op de iPhone kan het toetsenbord alleen open zijn als er een invulveld actief is. Zo niet, dan negeren we een verouderde
+ // stand van visualViewport (bijv. na terugkeren in de app) en zetten we alles terug bovenaan.
+ const typen=/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''),kb=touch?typen&&innerHeight-vv.height>120:innerHeight-vv.height>120;
+ if(touch&&!typen){if(window.scrollY)window.scrollTo(0,0);r.setProperty('--vh',innerHeight+'px');r.setProperty('--top','0px')}
+ else{r.setProperty('--vh',vv.height+'px');r.setProperty('--top',vv.offsetTop+'px')}
+ document.body.classList.toggle('kb',(touch&&document.activeElement===T)||kb);
  const L=$('#list');if(pasAan.onder)L.scrollTop=L.scrollHeight}
 if(vv){vv.addEventListener('resize',()=>{const L=$('#list');pasAan.onder=L.scrollHeight-L.scrollTop-L.clientHeight<120;pasAan()});vv.addEventListener('scroll',pasAan)}
+function herstel(){[0,150,500,1200].forEach(t=>setTimeout(pasAan,t))}
+addEventListener('pageshow',herstel);addEventListener('focus',herstel);addEventListener('orientationchange',herstel);document.addEventListener('visibilitychange',()=>{if(!document.hidden)herstel()});
 T.addEventListener('focus',()=>{if(touch)document.body.classList.add('kb');setTimeout(()=>{window.scrollTo(0,0);pasAan()},300)});
 T.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==T){document.body.classList.remove('kb');pasAan()}},50)});
 $('#tipDicht').onclick=()=>{ls.set('oo-tipthuis','1');$('#tipThuis').hidden=true};
