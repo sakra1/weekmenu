@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#7a4dff">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Onder ons">
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -27,6 +28,8 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
 .app{position:fixed;left:0;right:0;top:var(--top);height:var(--vh);display:flex;flex-direction:column;max-width:760px;margin:0 auto}
+/* strook onder de statusbalk van de iPhone (tijd, batterij) in de kleur van de kopbalk */
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:linear-gradient(120deg,#7a4dff,#c246c9 60%,#ff5a8a);z-index:50;pointer-events:none}
 header{flex:none;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(120deg,#7a4dff,#c246c9 60%,#ff5a8a);color:#fff;box-shadow:0 4px 14px rgba(122,77,255,.25)}
 header .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;background:rgba(255,255,255,.25);flex:none}
 header .av{background-size:cover;background-position:center;border:0;color:#fff;cursor:pointer;padding:0}
@@ -348,7 +351,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12m';
+const APP_VERSION='2026-12-12n';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
