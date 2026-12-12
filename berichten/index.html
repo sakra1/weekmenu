@@ -20,6 +20,7 @@
 html,body{margin:0;height:100%;overscroll-behavior:none;touch-action:manipulation}
 /* iOS 26 start een beginscherm-app met doorzichtige statusbalk een statusbalk te kort; met 100vh groeit hij naar het hele scherm (github.com/LivingSparks10/ios-pwa-status-bar-gap) */
 @media (display-mode: standalone),(display-mode: fullscreen){html,body{height:100vh}}
+}
 body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden}
 button,input,textarea{font:inherit;color:inherit}
 /* profielfoto's in de vorm van een hartje */
@@ -200,6 +201,8 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
 .tip{margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,var(--card));font-size:14px;display:flex;gap:8px;align-items:flex-start}
 .tip button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--mute);padding:0 4px}
 .tip div{flex:1}
+/* iOS 26 legt een waas over de bovenrand (tot ~25pt onder de statusbalk). In de iPhone-app schuift de inhoud van de kopbalk daaronder. */
+@media (display-mode: standalone) and (pointer:coarse){header{padding-top:calc(env(safe-area-inset-top) + 24px)}}
 </style>
 </head>
 <body>
@@ -353,7 +356,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12p';
+const APP_VERSION='2026-12-12q';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
