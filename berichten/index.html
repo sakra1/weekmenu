@@ -87,6 +87,8 @@ header h1 .sym{height:.62em;vertical-align:1px;margin-left:8px}
 /* tijdens het typen: kopregel weg, zodat er zoveel mogelijk ruimte is voor berichten */
 .kb header,.kb .tip,.kb .duel{display:none}
 .kb #list{padding-top:max(10px,env(safe-area-inset-top))}
+.plak{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:6px 6px 6px 6px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.plak img{height:64px;max-width:140px;border-radius:8px;object-fit:cover;display:block}.plak span{flex:1;font-size:14px;color:var(--mute)}.plak button{border:0;background:none;font-size:18px;color:var(--mute);cursor:pointer;padding:0 8px}
 .antw{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:6px 6px 6px 10px;border-left:3px solid var(--acc);background:var(--card);border-radius:8px;font-size:14px}
 .antw div{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .antw b{display:block;font-size:12.5px;color:var(--acc)}
@@ -250,6 +252,7 @@ input.veld{width:100%;border:1px solid var(--line);background:var(--bg);border-r
  <main id="list" aria-live="polite"></main>
  <div class="bar">
   <div class="antw" id="antw" hidden><div id="antwTx"></div><button id="antwWeg" aria-label="Niet antwoorden">✕</button></div>
+  <div class="plak" id="plak" hidden><img id="plakImg" alt=""><span>Foto</span><button id="plakWeg" aria-label="Foto weghalen">✕</button></div>
   <div class="rij">
    <button class="rb" id="fotoBtn" aria-label="Foto sturen"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
    <input type="file" id="fotoIn" accept="image/*" hidden>
@@ -355,7 +358,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-13a';
+const APP_VERSION='2026-12-13c';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -647,8 +650,15 @@ async function maakJpeg(file){
  return {bytes:new Uint8Array(await blob.arrayBuffer()),w,h,url:URL.createObjectURL(blob)};
 }
 $('#fotoBtn').onclick=()=>$('#fotoIn').click();
-$('#fotoIn').onchange=async e=>{
- const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+$('#fotoIn').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)zetPlak(f)};
+// gekozen of geplakte afbeelding (bijv. een screenshot) eerst als voorbeeld tonen; versturen met de verstuurknop. Tekst plakken gaat gewoon
+$('#tekst').addEventListener('paste',e=>{const cd=e.clipboardData;if(!cd)return;
+ const f=[...(cd.files||[])].find(x=>/^image\//.test(x.type))||[...(cd.items||[])].filter(x=>x.kind==='file'&&/^image\//.test(x.type)).map(x=>x.getAsFile()).find(Boolean);
+ if(!f)return;e.preventDefault();zetPlak(f)});
+let plakFoto=null;
+function zetPlak(f){const i=$('#plakImg');if(i.src)URL.revokeObjectURL(i.src);plakFoto=f;if(f){i.src=URL.createObjectURL(f)}else i.removeAttribute('src');$('#plak').hidden=!f;groei()}
+$('#plakWeg').onclick=()=>zetPlak(null);
+async function stuurFotoBestand(f){
  note('Foto wordt klaargemaakt…');
  try{
   const j=await maakJpeg(f);const id='f'+rnd(20);
@@ -657,11 +667,11 @@ $('#fotoIn').onchange=async e=>{
   note('');
   await verstuur({f:id,fw:j.w,fh:j.h});
  }catch(err){fout(err,'Deze foto kon niet worden gelezen.')}
-};
+}
 
 /* ---------- versturen ---------- */
 const T=$('#tekst');
-function groei(){T.style.height='auto';T.style.height=Math.min(140,T.scrollHeight+2)+'px';$('#stuurBtn').disabled=!T.value.trim()}
+function groei(){T.style.height='auto';T.style.height=Math.min(140,T.scrollHeight+2)+'px';$('#stuurBtn').disabled=!T.value.trim()&&!plakFoto}
 let laatsteTypt=0;
 T.addEventListener('input',()=>{groei();const n=Date.now();if(T.value.trim()&&n-laatsteTypt>4000&&me&&F){laatsteTypt=n;roomZet({typt:{[me]:n}}).catch(()=>{})}});
 T.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!touch&&!e.isComposing){e.preventDefault();$('#stuurBtn').click()}});
@@ -693,7 +703,9 @@ async function verstuur(inhoud){
  catch(e){fout(e,'Versturen lukte niet. Controleer je verbinding.');return}
  pushStuur(inhoud.f?(inhoud.x?'📷 '+inhoud.x:'📷 Foto'):inhoud.x);
 }
-$('#stuurBtn').onclick=()=>{const x=T.value.trim();if(!x)return;T.value='';groei();if(isLiefde({x}))hartjesRegen(x);verstuur({x});if(!touch)T.focus()};
+$('#stuurBtn').onclick=async()=>{const x=T.value.trim();
+ if(plakFoto){const f=plakFoto;zetPlak(null);await stuurFotoBestand(f)}
+ if(!x)return;T.value='';groei();if(isLiefde({x}))hartjesRegen(x);verstuur({x});if(!touch)T.focus()};
 
 /* ---------- antwoorden, reageren, kopiëren, verwijderen ---------- */
 function zetAntwoord(m){antwoord=m;$('#antw').hidden=!m;if(m){$('#antwTx').innerHTML='<b>'+esc(m.m===me?'Jij':naamVan(m.m))+'</b>'+esc(m.x||'📷 Foto');T.focus()}}
