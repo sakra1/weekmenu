@@ -355,7 +355,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-13a';
+const APP_VERSION='2026-12-13b';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -647,8 +647,12 @@ async function maakJpeg(file){
  return {bytes:new Uint8Array(await blob.arrayBuffer()),w,h,url:URL.createObjectURL(blob)};
 }
 $('#fotoBtn').onclick=()=>$('#fotoIn').click();
-$('#fotoIn').onchange=async e=>{
- const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+$('#fotoIn').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)stuurFotoBestand(f)};
+// geplakte afbeelding (bijv. een screenshot) als foto versturen; tekst plakken gaat gewoon
+$('#tekst').addEventListener('paste',e=>{const cd=e.clipboardData;if(!cd)return;
+ const f=[...(cd.files||[])].find(x=>/^image\//.test(x.type))||[...(cd.items||[])].filter(x=>x.kind==='file'&&/^image\//.test(x.type)).map(x=>x.getAsFile()).find(Boolean);
+ if(!f)return;e.preventDefault();stuurFotoBestand(f)});
+async function stuurFotoBestand(f){
  note('Foto wordt klaargemaakt…');
  try{
   const j=await maakJpeg(f);const id='f'+rnd(20);
@@ -657,7 +661,7 @@ $('#fotoIn').onchange=async e=>{
   note('');
   await verstuur({f:id,fw:j.w,fh:j.h});
  }catch(err){fout(err,'Deze foto kon niet worden gelezen.')}
-};
+}
 
 /* ---------- versturen ---------- */
 const T=$('#tekst');
