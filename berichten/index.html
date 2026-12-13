@@ -355,7 +355,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-12r';
+const APP_VERSION='2026-12-13a';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -589,7 +589,8 @@ function toonDuel(st){
 async function duelKies(v){
  const st=await duelStaat();if(st.vandaag!==vandaagStr())return;
  try{await roomZet({duel:{[st.key]:{[me]:await enc({a:v})}}})}catch(e){fout(e);return}
- pushStuur(st.ronde?'🦉 heeft een extra dierenvraag beantwoord. Nu jij!':'🦉 heeft de dierenvraag van vandaag beantwoord. Nu jij!');
+ const zij=st.ant[anderen()[0]]!=null,wat=st.ronde?'een extra dierenvraag':'de dierenvraag van vandaag';
+ pushStuur('🦉 heeft '+wat+' beantwoord. '+(zij?'Bekijk de uitslag!':'Nu jij!'));
  renderDuel();
 }
 $('#duelBalk').onclick=async()=>{const st=await duelStaat();if(!st.q)return;toonDuel(st);$('#dlgDuel').showModal()};
