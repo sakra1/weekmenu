@@ -358,7 +358,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-13c';
+const APP_VERSION='2026-12-14a';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -699,12 +699,14 @@ async function verstuur(inhoud){
  zetAntwoord(null);
  plakOnder=true;
  if(laatsteTypt){laatsteTypt=0;roomZet({typt:{[me]:0}}).catch(()=>{})}
- try{await F.addDoc(chatCol,{m:me,t:Date.now(),c:await enc(inhoud)})}
- catch(e){fout(e,'Versturen lukte niet. Controleer je verbinding.');return}
+ // melding meteen versturen, tegelijk met het opslaan, zodat hij niet eerst op de bevestiging van de server wacht
+ let c;try{c=await enc(inhoud)}catch(e){fout(e,'Versturen lukte niet.');return}
+ const opslaan=F.addDoc(chatCol,{m:me,t:Date.now(),c});
  pushStuur(inhoud.f?(inhoud.x?'📷 '+inhoud.x:'📷 Foto'):inhoud.x);
+ try{await opslaan}catch(e){fout(e,'Versturen lukte niet. Controleer je verbinding.')}
 }
 $('#stuurBtn').onclick=async()=>{const x=T.value.trim();
- if(plakFoto){const f=plakFoto;zetPlak(null);await stuurFotoBestand(f)}
+ if(plakFoto){const f=plakFoto;zetPlak(null);await stuurFotoBestand(f);return}
  if(!x)return;T.value='';groei();if(isLiefde({x}))hartjesRegen(x);verstuur({x});if(!touch)T.focus()};
 
 /* ---------- antwoorden, reageren, kopiëren, verwijderen ---------- */
