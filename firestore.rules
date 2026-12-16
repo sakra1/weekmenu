@@ -24,6 +24,11 @@ service cloud.firestore {
                   && request.resource.data.q.keys().hasOnly(['id', 'm', 'x'])
                   && request.resource.data.q.x is string
                   && request.resource.data.q.x.size() <= 200));
+        // r = emoji-reacties: per gezinslid één emoji
+        allow update: if ons(code)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r'])
+          && request.resource.data.r is map
+          && request.resource.data.r.size() <= 30;
         allow delete: if ons(code)
           && resource.data.t < request.time.toMillis() - 604800000;
       }
