@@ -163,6 +163,13 @@ body{overscroll-behavior:none}
 .antw button{border:0;background:none;font-size:18px;width:32px;height:32px;cursor:pointer;color:var(--mute)}
 .antw+.send{margin-top:6px}
 #dlgActie{padding:12px;width:min(360px,calc(100vw - 24px))}
+.emos{display:flex;justify-content:space-between;gap:4px;margin-bottom:8px}
+.emos button{flex:1;height:48px;font-size:26px;border:0;background:var(--off);border-radius:12px;cursor:pointer;padding:0}
+.emos button[aria-pressed=true]{background:color-mix(in srgb,var(--tom) 25%,var(--bg))}
+.msgs .rx{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:8px;vertical-align:1px}
+.msgs .rx span{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 6px;font-size:14px;line-height:22px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.msgs .rx span.mijn{border-color:var(--tom)}
+.msgs .rx small{font-size:12.5px;font-weight:600;color:var(--mute);margin-left:3px}
 .acties button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 10px;font-size:16px;border-radius:10px;cursor:pointer}
 .acties button:active{background:var(--off)}
 .cnote{font-size:13px;color:var(--tom);margin:6px 0 0}.cnote:empty{display:none}
@@ -255,6 +262,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 
 <!-- acties bij een bericht (lang drukken) -->
 <dialog id="dlgActie">
+ <div class="emos" id="emos"></div>
  <div class="acties">
   <button type="button" id="aAntw">↩︎ Antwoorden</button>
   <button type="button" id="aKopie">⧉ Kopiëren</button>
@@ -363,7 +371,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 </details>
 <details><summary>Meldingen bij nieuwe berichten</summary>
   <p>Stuurt iemand een bericht (knop Berichten, linksonder), dan krijgen de anderen een melding op hun telefoon, ook als die op slot ligt (met geluid of trilling zoals je telefoon dat voor meldingen heeft ingesteld). Je eigen berichten geven geen melding.</p>
-  <p>Antwoorden op één bericht: houd het bericht even ingedrukt (op een computer: rechtsklik) en kies ↩︎ Antwoorden. Boven je bericht staat dan waarop je reageert; tik daarop om naar het oorspronkelijke bericht te springen. Werkt dit nog niet, werk dan de Firebase-regels bij via Onder ons → ⚙︎ → Alleen wij in Firebase.</p>
+  <p>Antwoorden op één bericht: houd het bericht even ingedrukt (op een computer: rechtsklik) en kies ↩︎ Antwoorden, of tik op een emoji om te reageren (nog een keer tikken haalt je reactie weg). Twee keer snel tikken op een bericht geeft een ❤️. Boven je bericht staat dan waarop je reageert; tik daarop om naar het oorspronkelijke bericht te springen. Werkt dit nog niet, werk dan de Firebase-regels bij via Onder ons → ⚙︎ → Alleen wij in Firebase.</p>
   <ul>
    <li><b>Aanzetten</b>, per telefoon: tik onderaan op ⚙︎ (Instellingen), kies wie je bent en tik op 🔔 Meldingen aan. Sta de meldingen toe. Je krijgt meteen een testmelding.</li>
    <li><b>Wie er mee-eet</b>: verandert iemand anders iets voor vandaag, morgen of overmorgen, dan krijg je ook een melding (🍽️). Die komt ongeveer 20 seconden na de laatste tik, zodat je niet bij elke tik een melding krijgt. Dit kun je per telefoon uitzetten in Instellingen.</li>
@@ -487,6 +495,7 @@ async function firebaseApi(cfg,code){
   delMember(id){merge(fam,{members:{[id]:F.deleteField()}})},
   setPush(id,v){return F.setDoc(fam,{push:{[id]:v||F.deleteField()}},{merge:true})},
   watchMsgs(cb){const col=F.collection(db,'gezin',code,'berichten');const cut=Date.now()-WEEK_MS;F.getDocs(F.query(col,F.where('t','<',cut),F.limit(50))).then(o=>o.docs.forEach(d=>F.deleteDoc(d.ref).catch(()=>{}))).catch(()=>{});F.onSnapshot(F.query(col,F.where('t','>',cut),F.orderBy('t','desc'),F.limit(30)),s=>{cnote('');cb(s.docs.map(d=>({...d.data(),id:d.id})))},e=>{console.error(e);cnote(e&&e.code==='permission-denied'?'Berichten staan nog niet aan: de Firebase-regels moeten nog worden bijgewerkt.':'Berichten konden niet worden geladen.')})},
+  react(id,m,e){return F.updateDoc(F.doc(db,'gezin',code,'berichten',id),{['r.'+m]:e||F.deleteField()}).catch(e=>{console.error(e);cnote(e&&e.code==='permission-denied'?'Reageren mag nog niet: de Firebase-regels moeten nog worden bijgewerkt (Onder ons → ⚙︎ → Alleen wij in Firebase).':'Reageren lukte niet. Controleer je verbinding.')})},
   send(m,tekst,q){const col=F.collection(db,'gezin',code,'berichten'),doc={m,tekst,t:Date.now()};
    const fout=e=>{console.error(e);cnote(e&&e.code==='permission-denied'?'Versturen mag nog niet: de Firebase-regels moeten nog worden bijgewerkt.':'Versturen lukte niet. Controleer je verbinding.');return false};
    if(!q)return F.addDoc(col,doc).then(()=>true,fout);
@@ -514,6 +523,7 @@ function localApi(){
   setEtenstijd(t,e){if(t)S.etenstijd=t;else delete S.etenstijd;if(e)S.etenstijdTot=e;else delete S.etenstijdTot;save();emitM()},
   delMember(id){delete S.members[id];save();emitM()},
   watchMsgs(cb){S.msgs=(S.msgs||[]).filter(x=>x.t>Date.now()-WEEK_MS);fmsg=cb;cb(S.msgs.slice(-30).reverse())},
+  react(id,m,e){const x=(S.msgs||[]).find(y=>y.id===id);if(!x)return Promise.resolve();x.r={...(x.r||{})};if(e)x.r[m]=e;else delete x.r[m];save();fmsg&&fmsg(S.msgs.slice(-30).reverse());return Promise.resolve()},
   send(m,tekst,q){S.msgs=S.msgs||[];S.msgs.push({m,tekst,t:Date.now(),id:'l'+Date.now(),...(q?{q}:{})});save();fmsg&&fmsg(S.msgs.slice(-30).reverse());return Promise.resolve(true)}
  };
 }
@@ -739,13 +749,18 @@ $('#dlgChat').addEventListener('close',()=>{chatVisible=false;clearTimeout(seenT
 document.addEventListener('visibilitychange',scheduleSeen);
 function citaat(q){if(!q||typeof q!=='object'||typeof q.x!=='string')return '';
  return `<button type="button" class="quote q${kleur(q.m)}" data-q="${esc(q.id||'')}"><b>${esc(q.m===me?'Jij':nameOf(q.m))}</b><span>${esc(q.x)}</span></button>`}
+// emoji-reacties onder een bericht: per emoji één bolletje, met het aantal als meer mensen hetzelfde kozen
+function reacties(x){const r=x.r&&typeof x.r==='object'?x.r:{};const per=new Map();
+ for(const [wie,e] of Object.entries(r))if(typeof e==='string'&&e){if(!per.has(e))per.set(e,[]);per.get(e).push(wie)}
+ if(!per.size)return '';
+ return '<div class="rx">'+[...per].map(([e,w])=>`<span${w.includes(me)?' class="mijn"':''} title="${esc(w.map(nameOf).join(', '))}">${esc(e)}${w.length>1?'<small>'+w.length+'</small>':''}</span>`).join('')+'</div>'}
 function renderMsgs(){
  const list=msgs.filter(x=>x&&typeof x.tekst==='string'&&typeof x.t==='number').filter(x=>x.t>Date.now()-WEEK_MS).slice().reverse();
  const shown=showAll?list:list.slice(-15);
  $('#more').hidden=list.length<=15;$('#more').textContent=showAll?'Minder':'Ouder';
  const nw=unread(list);$('#dot').hidden=!nw.length;$('#dot').textContent=nw.length;
  document.title=(nw.length?'('+nw.length+') ':'')+'Weekmenu';try{nw.length?navigator.setAppBadge?.(nw.length):navigator.clearAppBadge?.()}catch(e){}
- $('#msgs').innerHTML=shown.length?shown.map(x=>`<li class="k${kleur(x.m)}${nw.includes(x)?' new':''}"${x.id?` data-id="${esc(x.id)}"`:''}>${citaat(x.q)}<b>${esc(nameOf(x.m))}</b>: ${esc(x.tekst)}<time>${esc(when(x.t))}</time></li>`).join(''):'<li class="empty">Nog geen berichten.</li>';
+ $('#msgs').innerHTML=shown.length?shown.map(x=>`<li class="k${kleur(x.m)}${nw.includes(x)?' new':''}"${x.id?` data-id="${esc(x.id)}"`:''}>${citaat(x.q)}<b>${esc(nameOf(x.m))}</b>: ${esc(x.tekst)}<time>${esc(when(x.t))}</time>${reacties(x)}</li>`).join(''):'<li class="empty">Nog geen berichten.</li>';
  if(!showAll){const l=$('#msgs');l.scrollTop=l.scrollHeight}
  if($('#dlgChat').open)herpas();
 }
@@ -771,7 +786,12 @@ const herpas=()=>requestAnimationFrame(()=>{try{fitDlg()}catch(e){}});
 $('#antwWeg').onclick=()=>zetAntwoord(null);
 $('#dlgChat').addEventListener('close',()=>zetAntwoord(null));
 const msgVan=el=>{const li=el&&el.closest('li[data-id]');return li&&msgs.find(x=>x.id===li.dataset.id)};
-function openActie(m){try{getSelection().removeAllRanges()}catch(e){}actieMsg=m;$('#dlgActie').showModal()}
+const EMOS=['❤️','👍','😂','😮','😢','🙏'];
+function openActie(m){try{getSelection().removeAllRanges()}catch(e){}actieMsg=m;
+ $('#emos').innerHTML=EMOS.map(e=>'<button type="button" aria-pressed="'+((m.r||{})[me]===e)+'">'+e+'</button>').join('');
+ $('#dlgActie').showModal()}
+function reageer(m,e){if(!me||!members.some(x=>x.id===me)){kiesWie();return}if(!m.id)return;api.react(m.id,me,(m.r||{})[me]===e?null:e)}
+$('#emos').onclick=e=>{const b=e.target.closest('button');if(!b||!actieMsg)return;$('#dlgActie').close();reageer(actieMsg,b.textContent)};
 $('#aAntw').onclick=()=>{$('#dlgActie').close();zetAntwoord(actieMsg)};
 $('#aKopie').onclick=async()=>{$('#dlgActie').close();try{await navigator.clipboard.writeText(actieMsg.tekst)}catch(e){}};
 $('#aDicht').onclick=()=>$('#dlgActie').close();
@@ -785,6 +805,10 @@ $('#dlgActie').addEventListener('click',e=>{if(e.target===$('#dlgActie'))$('#dlg
  L.addEventListener('pointerup',stopDruk);L.addEventListener('pointercancel',stopDruk);L.addEventListener('scroll',stopDruk,{passive:true});
  L.addEventListener('contextmenu',e=>{const m=msgVan(e.target);if(m){e.preventDefault();stopDruk();openActie(m)}});
  // tik op het citaat: spring naar het oorspronkelijke bericht
+ // twee keer tikken op een bericht = ❤️
+ let laatsteTik={id:'',t:0};
+ L.addEventListener('click',e=>{if(e.target.closest('.quote'))return;const m=msgVan(e.target);if(!m)return;
+  const n=Date.now();if(laatsteTik.id===m.id&&n-laatsteTik.t<350){laatsteTik={id:'',t:0};if((m.r||{})[me]!=='❤️')reageer(m,'❤️')}else laatsteTik={id:m.id,t:n}});
  L.addEventListener('click',e=>{const q=e.target.closest('.quote');if(!q||!q.dataset.q)return;
   let d=L.querySelector('li[data-id="'+CSS.escape(q.dataset.q)+'"]');
   if(!d&&!showAll&&msgs.some(x=>x.id===q.dataset.q)){showAll=true;renderMsgs();d=L.querySelector('li[data-id="'+CSS.escape(q.dataset.q)+'"]')}
@@ -940,7 +964,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-16a';
+const APP_VERSION='2026-12-16b';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);
