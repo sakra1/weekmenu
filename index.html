@@ -146,6 +146,25 @@ body{overscroll-behavior:none}
 .msgs b{font-weight:600}
 .msgs time{color:var(--mute);font-size:12px;margin-left:6px;white-space:nowrap}
 .msgs .empty{color:var(--mute);font-size:14px}
+/* beantwoorden: lang drukken op een bericht, net als in Onder ons */
+.msgs li[data-id]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:default;transition:filter .15s}
+.msgs li.druk{filter:brightness(.92)}
+.msgs li.flash{animation:flash 1.2s}
+@keyframes flash{30%{box-shadow:0 0 0 3px var(--tom)}}
+.msgs .quote{display:block;width:100%;text-align:left;border:0;border-left:3px solid currentColor;padding:3px 8px;margin:2px 0 4px;border-radius:6px;background:rgba(0,0,0,.07);font-size:14px;line-height:1.3;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.msgs li .quote b{display:block;font-size:12.5px;color:inherit}
+.msgs .quote.q0{color:light-dark(#c2410c,#ff9a73)}.msgs .quote.q1{color:light-dark(#15803d,#6fdc95)}.msgs .quote.q2{color:light-dark(#1d4ed8,#8fb2ff)}
+.msgs .quote.q3{color:light-dark(#7e22ce,#cf9cff)}.msgs .quote.q4{color:light-dark(#a16207,#ffd36b)}.msgs .quote.q5{color:light-dark(#0e7490,#7fdcec)}
+.msgs .quote span{color:var(--mute)}
+.antw{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:6px 6px 6px 10px;border-left:3px solid var(--tom);background:var(--card);border-radius:8px;font-size:14px}
+.antw[hidden]{display:none}
+.antw div{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.antw b{display:block;font-size:12.5px;color:var(--tom)}
+.antw button{border:0;background:none;font-size:18px;width:32px;height:32px;cursor:pointer;color:var(--mute)}
+.antw+.send{margin-top:6px}
+#dlgActie{padding:12px;width:min(360px,calc(100vw - 24px))}
+.acties button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 10px;font-size:16px;border-radius:10px;cursor:pointer}
+.acties button:active{background:var(--off)}
 .cnote{font-size:13px;color:var(--tom);margin:6px 0 0}.cnote:empty{display:none}
 .send{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}
 .send .in{min-height:44px}
@@ -225,12 +244,22 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <h2><span>Berichten</span> <button id="more" hidden>Ouder</button></h2>
   <ol class="msgs" id="msgs"><li class="empty">Nog geen berichten.</li></ol>
   <p class="cnote" id="cnote"></p>
+  <div class="antw" id="antw" hidden><div id="antwTx"></div><button type="button" id="antwWeg" aria-label="Niet antwoorden">✕</button></div>
   <form class="send" id="sendf">
    <input class="in" id="msgIn" maxlength="300" autocomplete="off" placeholder="Bericht, bijv. ik ben om 19:00 thuis" aria-label="Bericht">
    <button class="btn pri" type="submit">Stuur</button>
   </form>
  </section>
  <div class="row stick"><button class="btn pri" id="chatClose" type="button" autofocus>Sluiten</button></div>
+</dialog>
+
+<!-- acties bij een bericht (lang drukken) -->
+<dialog id="dlgActie">
+ <div class="acties">
+  <button type="button" id="aAntw">↩︎ Antwoorden</button>
+  <button type="button" id="aKopie">⧉ Kopiëren</button>
+  <button type="button" id="aDicht">Annuleren</button>
+ </div>
 </dialog>
 
 <dialog id="dlgMenu">
@@ -334,6 +363,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 </details>
 <details><summary>Meldingen bij nieuwe berichten</summary>
   <p>Stuurt iemand een bericht (knop Berichten, linksonder), dan krijgen de anderen een melding op hun telefoon, ook als die op slot ligt (met geluid of trilling zoals je telefoon dat voor meldingen heeft ingesteld). Je eigen berichten geven geen melding.</p>
+  <p>Antwoorden op één bericht: houd het bericht even ingedrukt (op een computer: rechtsklik) en kies ↩︎ Antwoorden. Boven je bericht staat dan waarop je reageert; tik daarop om naar het oorspronkelijke bericht te springen. Werkt dit nog niet, werk dan de Firebase-regels bij via Onder ons → ⚙︎ → Alleen wij in Firebase.</p>
   <ul>
    <li><b>Aanzetten</b>, per telefoon: tik onderaan op ⚙︎ (Instellingen), kies wie je bent en tik op 🔔 Meldingen aan. Sta de meldingen toe. Je krijgt meteen een testmelding.</li>
    <li><b>Wie er mee-eet</b>: verandert iemand anders iets voor vandaag, morgen of overmorgen, dan krijg je ook een melding (🍽️). Die komt ongeveer 20 seconden na de laatste tik, zodat je niet bij elke tik een melding krijgt. Dit kun je per telefoon uitzetten in Instellingen.</li>
@@ -456,8 +486,12 @@ async function firebaseApi(cfg,code){
   saveRecept(id,v){merge(fam,{bib:{[id]:v||F.deleteField()}})},
   delMember(id){merge(fam,{members:{[id]:F.deleteField()}})},
   setPush(id,v){return F.setDoc(fam,{push:{[id]:v||F.deleteField()}},{merge:true})},
-  watchMsgs(cb){const col=F.collection(db,'gezin',code,'berichten');const cut=Date.now()-WEEK_MS;F.getDocs(F.query(col,F.where('t','<',cut),F.limit(50))).then(o=>o.docs.forEach(d=>F.deleteDoc(d.ref).catch(()=>{}))).catch(()=>{});F.onSnapshot(F.query(col,F.where('t','>',cut),F.orderBy('t','desc'),F.limit(30)),s=>{cnote('');cb(s.docs.map(d=>d.data()))},e=>{console.error(e);cnote(e&&e.code==='permission-denied'?'Berichten staan nog niet aan: de Firebase-regels moeten nog worden bijgewerkt.':'Berichten konden niet worden geladen.')})},
-  send(m,tekst){return F.addDoc(F.collection(db,'gezin',code,'berichten'),{m,tekst,t:Date.now()}).then(()=>true,e=>{console.error(e);cnote(e&&e.code==='permission-denied'?'Versturen mag nog niet: de Firebase-regels moeten nog worden bijgewerkt.':'Versturen lukte niet. Controleer je verbinding.');return false})}
+  watchMsgs(cb){const col=F.collection(db,'gezin',code,'berichten');const cut=Date.now()-WEEK_MS;F.getDocs(F.query(col,F.where('t','<',cut),F.limit(50))).then(o=>o.docs.forEach(d=>F.deleteDoc(d.ref).catch(()=>{}))).catch(()=>{});F.onSnapshot(F.query(col,F.where('t','>',cut),F.orderBy('t','desc'),F.limit(30)),s=>{cnote('');cb(s.docs.map(d=>({...d.data(),id:d.id})))},e=>{console.error(e);cnote(e&&e.code==='permission-denied'?'Berichten staan nog niet aan: de Firebase-regels moeten nog worden bijgewerkt.':'Berichten konden niet worden geladen.')})},
+  send(m,tekst,q){const col=F.collection(db,'gezin',code,'berichten'),doc={m,tekst,t:Date.now()};
+   const fout=e=>{console.error(e);cnote(e&&e.code==='permission-denied'?'Versturen mag nog niet: de Firebase-regels moeten nog worden bijgewerkt.':'Versturen lukte niet. Controleer je verbinding.');return false};
+   if(!q)return F.addDoc(col,doc).then(()=>true,fout);
+   // lukt het met het antwoord erbij niet (Firebase-regels nog oud), stuur dan het bericht zonder verwijzing
+   return F.addDoc(col,{...doc,q}).then(()=>true,e=>e&&e.code==='permission-denied'?F.addDoc(col,doc).then(()=>{cnote('Verstuurd, maar zonder het bericht waarop je antwoordde: de Firebase-regels moeten nog worden bijgewerkt (Onder ons → ⚙︎ → Alleen wij in Firebase).');return true},fout):fout(e))}
  };
 }
 function localApi(){
@@ -480,7 +514,7 @@ function localApi(){
   setEtenstijd(t,e){if(t)S.etenstijd=t;else delete S.etenstijd;if(e)S.etenstijdTot=e;else delete S.etenstijdTot;save();emitM()},
   delMember(id){delete S.members[id];save();emitM()},
   watchMsgs(cb){S.msgs=(S.msgs||[]).filter(x=>x.t>Date.now()-WEEK_MS);fmsg=cb;cb(S.msgs.slice(-30).reverse())},
-  send(m,tekst){S.msgs=S.msgs||[];S.msgs.push({m,tekst,t:Date.now()});save();fmsg&&fmsg(S.msgs.slice(-30).reverse());return Promise.resolve(true)}
+  send(m,tekst,q){S.msgs=S.msgs||[];S.msgs.push({m,tekst,t:Date.now(),id:'l'+Date.now(),...(q?{q}:{})});save();fmsg&&fmsg(S.msgs.slice(-30).reverse());return Promise.resolve(true)}
  };
 }
 
@@ -703,14 +737,17 @@ $('#chatBtn').onclick=()=>{$('#dlgChat').showModal();document.activeElement&&doc
 $('#chatClose').onclick=()=>$('#dlgChat').close();
 $('#dlgChat').addEventListener('close',()=>{chatVisible=false;clearTimeout(seenTimer);markSeen();renderMsgsLight()});
 document.addEventListener('visibilitychange',scheduleSeen);
+function citaat(q){if(!q||typeof q!=='object'||typeof q.x!=='string')return '';
+ return `<button type="button" class="quote q${kleur(q.m)}" data-q="${esc(q.id||'')}"><b>${esc(q.m===me?'Jij':nameOf(q.m))}</b><span>${esc(q.x)}</span></button>`}
 function renderMsgs(){
  const list=msgs.filter(x=>x&&typeof x.tekst==='string'&&typeof x.t==='number').filter(x=>x.t>Date.now()-WEEK_MS).slice().reverse();
  const shown=showAll?list:list.slice(-15);
  $('#more').hidden=list.length<=15;$('#more').textContent=showAll?'Minder':'Ouder';
  const nw=unread(list);$('#dot').hidden=!nw.length;$('#dot').textContent=nw.length;
  document.title=(nw.length?'('+nw.length+') ':'')+'Weekmenu';try{nw.length?navigator.setAppBadge?.(nw.length):navigator.clearAppBadge?.()}catch(e){}
- $('#msgs').innerHTML=shown.length?shown.map(x=>`<li class="k${kleur(x.m)}${nw.includes(x)?' new':''}"><b>${esc(nameOf(x.m))}</b>: ${esc(x.tekst)}<time>${esc(when(x.t))}</time></li>`).join(''):'<li class="empty">Nog geen berichten.</li>';
+ $('#msgs').innerHTML=shown.length?shown.map(x=>`<li class="k${kleur(x.m)}${nw.includes(x)?' new':''}"${x.id?` data-id="${esc(x.id)}"`:''}>${citaat(x.q)}<b>${esc(nameOf(x.m))}</b>: ${esc(x.tekst)}<time>${esc(when(x.t))}</time></li>`).join(''):'<li class="empty">Nog geen berichten.</li>';
  if(!showAll){const l=$('#msgs');l.scrollTop=l.scrollHeight}
+ if($('#dlgChat').open)herpas();
 }
 function renderMe(){
  const sel=$('#me');if(document.activeElement===sel)return;
@@ -721,9 +758,37 @@ $('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setIte
 $('#more').onclick=()=>{showAll=!showAll;renderMsgs()};
 async function sendMsg(tekst){
  if(!me||!members.some(m=>m.id===me)){pendingMsg=true;kiesWie();return false}
- cnote('');const ok=await api.send(me,tekst);
- if(ok)pushStuur({tekst});
+ const a=antwoord,q=a?{id:a.id||'',m:a.m,x:a.tekst.slice(0,120)}:null;
+ cnote('');const ok=await api.send(me,tekst,q);
+ if(ok){if(a===antwoord)zetAntwoord(null);pushStuur({tekst:q?'↩︎ '+tekst:tekst})}
  return ok;
+}
+/* ---------- antwoorden en kopiëren (lang drukken op een bericht, zoals in Onder ons) ---------- */
+let antwoord=null,actieMsg=null,druk=null;
+function zetAntwoord(m){antwoord=m;$('#antw').hidden=!m;if(m){$('#antwTx').innerHTML='<b>'+esc(m.m===me?'Jij':nameOf(m.m))+'</b>'+esc(m.tekst);$('#msgIn').focus()}herpas()}
+// venster opnieuw boven het toetsenbord zetten als het hoger of lager wordt
+const herpas=()=>requestAnimationFrame(()=>{try{fitDlg()}catch(e){}});
+$('#antwWeg').onclick=()=>zetAntwoord(null);
+$('#dlgChat').addEventListener('close',()=>zetAntwoord(null));
+const msgVan=el=>{const li=el&&el.closest('li[data-id]');return li&&msgs.find(x=>x.id===li.dataset.id)};
+function openActie(m){try{getSelection().removeAllRanges()}catch(e){}actieMsg=m;$('#dlgActie').showModal()}
+$('#aAntw').onclick=()=>{$('#dlgActie').close();zetAntwoord(actieMsg)};
+$('#aKopie').onclick=async()=>{$('#dlgActie').close();try{await navigator.clipboard.writeText(actieMsg.tekst)}catch(e){}};
+$('#aDicht').onclick=()=>$('#dlgActie').close();
+$('#dlgActie').addEventListener('click',e=>{if(e.target===$('#dlgActie'))$('#dlgActie').close()});
+{const L=$('#msgs');
+ L.addEventListener('pointerdown',e=>{const li=e.target.closest('li[data-id]');if(!li||e.target.closest('.quote'))return;
+  const x=e.clientX,y=e.clientY;li.classList.add('druk');
+  druk={li,x,y,t:setTimeout(()=>{li.classList.remove('druk');const m=msgVan(li);druk=null;if(m){navigator.vibrate?.(15);openActie(m)}},480)}});
+ const stopDruk=()=>{if(druk){clearTimeout(druk.t);druk.li.classList.remove('druk');druk=null}};
+ L.addEventListener('pointermove',e=>{if(druk&&Math.hypot(e.clientX-druk.x,e.clientY-druk.y)>10)stopDruk()});
+ L.addEventListener('pointerup',stopDruk);L.addEventListener('pointercancel',stopDruk);L.addEventListener('scroll',stopDruk,{passive:true});
+ L.addEventListener('contextmenu',e=>{const m=msgVan(e.target);if(m){e.preventDefault();stopDruk();openActie(m)}});
+ // tik op het citaat: spring naar het oorspronkelijke bericht
+ L.addEventListener('click',e=>{const q=e.target.closest('.quote');if(!q||!q.dataset.q)return;
+  let d=L.querySelector('li[data-id="'+CSS.escape(q.dataset.q)+'"]');
+  if(!d&&!showAll&&msgs.some(x=>x.id===q.dataset.q)){showAll=true;renderMsgs();d=L.querySelector('li[data-id="'+CSS.escape(q.dataset.q)+'"]')}
+  if(d){d.scrollIntoView({block:'center',behavior:'smooth'});d.classList.remove('flash');void d.offsetWidth;d.classList.add('flash')}});
 }
 $('#sendf').addEventListener('submit',async e=>{e.preventDefault();const v=$('#msgIn').value.trim();if(!v)return;if(await sendMsg(v))$('#msgIn').value=''});
 
@@ -875,7 +940,7 @@ $('#pushTest').onclick=async()=>{renderPush('Testmelding wordt verstuurd…');co
 swReg.then(reg=>reg&&reg.pushManager?reg.pushManager.getSubscription():null).catch(()=>null).then(s=>{pushSub=s;pushChecked=true;syncPush();renderPush()});
 
 /* ---------- automatisch bijwerken: nieuwe versie van de app ophalen ---------- */
-const APP_VERSION='2026-12-11z';
+const APP_VERSION='2026-12-16a';
 async function checkUpdate(){
  try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'}).then(r=>r.text());
   const m=t.match(/APP_VERSION='([^']+)'/);

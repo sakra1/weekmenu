@@ -15,9 +15,15 @@ service cloud.firestore {
       match /berichten/{id} {
         allow get, list: if ons(code);
         allow create: if ons(code)
-          && request.resource.data.keys().hasOnly(['m', 'tekst', 't'])
+          && request.resource.data.keys().hasOnly(['m', 'tekst', 't', 'q'])
           && request.resource.data.tekst is string
-          && request.resource.data.tekst.size() <= 300;
+          && request.resource.data.tekst.size() <= 300
+          // q = het bericht waarop je antwoordt (id, afzender, eerste stukje tekst)
+          && (!('q' in request.resource.data)
+              || (request.resource.data.q is map
+                  && request.resource.data.q.keys().hasOnly(['id', 'm', 'x'])
+                  && request.resource.data.q.x is string
+                  && request.resource.data.q.x.size() <= 200));
         allow delete: if ons(code)
           && resource.data.t < request.time.toMillis() - 604800000;
       }
