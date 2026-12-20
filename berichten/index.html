@@ -358,7 +358,7 @@ const FIREBASE_CONFIG = {
   appId: "1:897581002747:web:544ac4731319acd88e255e"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
-const APP_VERSION='2026-12-14a';
+const APP_VERSION='2026-12-20a';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -654,7 +654,15 @@ $('#fotoIn').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.val
 // gekozen of geplakte afbeelding (bijv. een screenshot) eerst als voorbeeld tonen; versturen met de verstuurknop. Tekst plakken gaat gewoon
 $('#tekst').addEventListener('paste',e=>{const cd=e.clipboardData;if(!cd)return;
  const f=[...(cd.files||[])].find(x=>/^image\//.test(x.type))||[...(cd.items||[])].filter(x=>x.kind==='file'&&/^image\//.test(x.type)).map(x=>x.getAsFile()).find(Boolean);
- if(!f)return;e.preventDefault();zetPlak(f)});
+ if(f){e.preventDefault();zetPlak(f);return}
+ // Sommige iOS-versies geven de afbeelding niet mee in het plak-event; dan via het klembord zelf ophalen
+ if(!cd.getData('text/plain')&&navigator.clipboard&&navigator.clipboard.read){e.preventDefault();plakVanKlembord()}});
+async function plakVanKlembord(){
+ try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>/^image\//.test(x));
+  if(t){const b=await it.getType(t);zetPlak(new File([b],'plak.'+(t.split('/')[1]||'png'),{type:t}));return}}
+  note('Er staat geen afbeelding op het klembord.');setTimeout(()=>note(''),2500)}
+ catch(err){note('Plakken lukte niet. Kies de screenshot via de cameraknop.');setTimeout(()=>note(''),3500)}
+}
 let plakFoto=null;
 function zetPlak(f){const i=$('#plakImg');if(i.src)URL.revokeObjectURL(i.src);plakFoto=f;if(f){i.src=URL.createObjectURL(f)}else i.removeAttribute('src');$('#plak').hidden=!f;groei()}
 $('#plakWeg').onclick=()=>zetPlak(null);
